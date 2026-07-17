@@ -9,7 +9,7 @@ A centralized, full-investigation web workstation engineered for red teamers, pe
 ## 🖥️ Dashboard Preview
 
 <p align="center">
-  <img src="1.png" alt="OSINT Pro Dashboard" width="100%">
+  <img src="1.PNG" alt="OSINT Pro Dashboard" width="100%">
 </p>
 
 ---
