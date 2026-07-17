@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OSINT Pro — Advanced PK Edition</title>
+    <style>
+        /* ─── RESET & VARIABLES ────────────────────────────── */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        :root {
+            --bg: #0f1117;
+            --sidebar-bg: #13151c;
+            --card-bg: #1a1d27;
+            --card-border: #252836;
+            --accent: #4f8ef7;
+            --accent2: #7c5cbf;
+            --accent3: #1db98a;
+            --accent4: #f0a832;
+            --text: #e2e6f0;
+            --muted: #7a8299;
+            --hover: #22263a;
+            --shadow: 0 4px 20px rgba(0, 0, 0, .5);
+            --red: #e05252;
+            --green: #1db98a;
+            --yellow: #f0a832;
+            --sidebar-w: 220px;
+            --header-h: 54px;
+            --transition: .2s ease;
+            --radius: 12px;
+            --glow: 0 0 30px rgba(79, 142, 247, .08);
+        }
+        .light-mode {
+            --bg: #f0f2f5;
+            --sidebar-bg: #ffffff;
+            --card-bg: #ffffff;
+            --card-border: #d0d7de;
+            --text: #1f2328;
+            --muted: #57606a;
+            --hover: #e8ecf0;
+            --shadow: 0 4px 20px rgba(0, 0, 0, .1);
+            --glow: 0 0 30px rgba(79, 142, 247, .04);
+        }
+        body.focus-mode #sidebar,
+        body.focus-mode #header {
+            display: none
+        }
+        body.focus-mode #search-results {
+            left: 0;
+            top: 0
+        }
+        body.focus-mode #content {
+            padding: 20px
+        }
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            transition: background var(--transition), color var(--transition)
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--card-border);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        /* ─── LAYOUT ────────────────────────────────────────── */
+        #app {
+            display: flex;
+            height: 100vh
+        }
+        #sidebar {
+            width: var(--sidebar-w);
+            min-width: var(--sidebar-w);
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--card-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background var(--transition), border-color var(--transition);
+            position: relative;
+            z-index: 50
+        }
+        #main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden
+        }
+        #header {
+            height: var(--header-h);
+            background: var(--sidebar-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            flex-shrink: 0;
+            transition: background var(--transition), border-color var(--transition)
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 16px;
+            letter-spacing: .5px;
+            color: var(--accent)
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+        .credit {
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: .3px;
+            white-space: nowrap
+        }
+        .credit span {
+            color: var(--accent);
+            font-weight: 600
+        }
+        #global-search {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 6px 14px;
+            color: var(--text);
+            font-size: 13px;
+            width: 260px;
+            outline: none;
+            transition: border-color .2s, background var(--transition), color var(--transition)
+        }
+        #global-search:focus {
+            border-color: var(--accent)
+        }
+        .theme-toggle,
+        .focus-toggle {
+            cursor: pointer;
+            font-size: 17px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 4px 10px;
+            transition: all .2s;
+            color: var(--text)
+        }
+        .theme-toggle:hover,
+        .focus-toggle:hover {
+            border-color: var(--accent)
+        }
+
+        /* ─── SIDEBAR NAV ───────────────────────────────────── */
+        .sidebar-header {
+            padding: 16px 16px 8px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            color: var(--muted);
+            text-transform: uppercase;
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+        .sidebar-header .badge {
+            font-size: 9px;
+            background: var(--card-border);
+            padding: 1px 8px;
+            border-radius: 10px;
+            color: var(--muted)
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 16px;
+            font-size: 13px;
+            color: var(--muted);
+            cursor: pointer;
+            border-radius: 0;
+            transition: all .15s;
+            border-left: 3px solid transparent;
+            margin: 1px 0
+        }
+        .nav-item:hover {
+            background: var(--hover);
+            color: var(--text)
+        }
+        .nav-item.active {
+            background: var(--hover);
+            color: var(--accent);
+            border-left-color: var(--accent)
+        }
+        .nav-item .icon {
+            font-size: 15px;
+            width: 20px;
+            text-align: center
+        }
+        .nav-count {
+            margin-left: auto;
+            background: var(--card-border);
+            color: var(--muted);
+            font-size: 9px;
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-weight: 600
+        }
+        .nav-item.active .nav-count {
+            background: var(--accent);
+            color: #fff
+        }
+
+        #sidebar::-webkit-scrollbar,
+        #content::-webkit-scrollbar {
+            width: 5px
+        }
+        #sidebar::-webkit-scrollbar-track,
+        #content::-webkit-scrollbar-track {
+            background: transparent
+        }
+        #sidebar::-webkit-scrollbar-thumb,
+        #content::-webkit-scrollbar-thumb {
+            background: var(--card-border);
+            border-radius: 3px
+        }
+
+        /* ─── CONTENT ───────────────────────────────────────── */
+        #content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            transition: background var(--transition), padding .2s
+        }
+        .section {
+            display: none;
+            animation: fadeIn .25s ease
+        }
+        .section.active {
+            display: block
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: .4;
+                transform: translateY(8px)
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 2px;
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+        .section-title .badge-new {
+            font-size: 9px;
+            background: var(--accent4);
+            color: #1f1a00;
+            padding: 1px 10px;
+            border-radius: 12px;
+            font-weight: 700;
+            text-transform: uppercase
+        }
+        .section-sub {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 16px
+        }
+        .section-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            align-items: center
+        }
+        .section-actions .badge-tools {
+            font-size: 11px;
+            color: var(--muted);
+            background: var(--card-bg);
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border)
+        }
+        .section-actions select {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 5px 10px;
+            color: var(--text);
+            font-size: 12px
+        }
+        .btn {
+            padding: 7px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px
+        }
+        .btn:hover {
+            background: var(--hover);
+            border-color: var(--accent);
+            color: var(--accent)
+        }
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff
+        }
+        .btn-primary:hover {
+            background: #3a7aee;
+            color: #fff
+        }
+        .btn-green {
+            background: var(--green);
+            border-color: var(--green);
+            color: #fff
+        }
+        .btn-green:hover {
+            background: #16a87a;
+            color: #fff
+        }
+        .btn-yellow {
+            background: var(--yellow);
+            border-color: var(--yellow);
+            color: #1f1a00
+        }
+        .btn-yellow:hover {
+            background: #d99a2a;
+            color: #1f1a00
+        }
+        .btn-red {
+            background: var(--red);
+            border-color: var(--red);
+            color: #fff
+        }
+        .btn-red:hover {
+            background: #c43a3a;
+            color: #fff
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--card-border)
+        }
+        .btn-sm {
+            padding: 3px 10px;
+            font-size: 11px
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap
+        }
+        .search-bar input,
+        .search-bar select {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 8px 14px;
+            color: var(--text);
+            font-size: 14px;
+            flex: 1;
+            min-width: 130px;
+            outline: none;
+            transition: border-color .2s, background var(--transition), color var(--transition)
+        }
+        .search-bar input:focus,
+        .search-bar select:focus {
+            border-color: var(--accent)
+        }
+        .search-bar select {
+            flex: .5;
+            min-width: 100px
+        }
+
+        /* ─── CARDS & TABLES ────────────────────────────────── */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            padding: 14px 16px;
+            transition: border-color .15s, background var(--transition), transform .15s, box-shadow .15s
+        }
+        .card:hover {
+            border-color: #353a52;
+            transform: translateY(-2px);
+            box-shadow: var(--glow)
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--card-border)
+        }
+        .card-icon {
+            font-size: 16px
+        }
+        .card-title {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .6px;
+            color: var(--muted);
+            text-transform: uppercase
+        }
+        .card a {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text);
+            text-decoration: none;
+            padding: 5px 0;
+            border-bottom: 1px solid #1c1f2e;
+            transition: color .12s;
+            line-height: 1.3
+        }
+        .card a:last-child {
+            border-bottom: none;
+            padding-bottom: 0
+        }
+        .card a:hover {
+            color: var(--accent)
+        }
+        .card a .fav-star {
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: auto;
+            opacity: .3;
+            transition: opacity .2s;
+            color: var(--yellow)
+        }
+        .card a .fav-star.active {
+            opacity: 1
+        }
+        .card a .fav-star:hover {
+            opacity: 1
+        }
+        .card a .tool-badge {
+            font-size: 8px;
+            background: var(--accent);
+            color: #fff;
+            padding: 0 6px;
+            border-radius: 8px;
+            margin-left: 4px
+        }
+        .card a .tool-badge.hidden {
+            background: var(--accent4);
+            color: #1f1a00
+        }
+
+        .tool-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--card-border)
+        }
+        .tool-table thead tr {
+            background: #1e2133
+        }
+        .tool-table th {
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            color: var(--muted);
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--card-border)
+        }
+        .tool-table tbody tr {
+            border-bottom: 1px solid #1c1f2e;
+            transition: background .12s
+        }
+        .tool-table tbody tr:last-child {
+            border-bottom: none
+        }
+        .tool-table tbody tr:hover {
+            background: var(--hover)
+        }
+        .tool-table td {
+            padding: 8px 14px;
+            font-size: 13px;
+            color: var(--muted)
+        }
+        .tool-table td:first-child {
+            color: var(--text)
+        }
+        .tool-link {
+            display: inline-block;
+            padding: 4px 14px;
+            background: #1e2133;
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            color: var(--accent);
+            font-size: 12px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all .15s
+        }
+        .tool-link:hover {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent)
+        }
+
+        /* ─── STATS ──────────────────────────────────────────── */
+        .stats-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 12px 18px;
+            flex: 1;
+            min-width: 120px;
+            transition: background var(--transition)
+        }
+        .stat-num {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent)
+        }
+        .stat-label {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .welcome-banner {
+            background: linear-gradient(135deg, #1a2240 0%, #1a1d27 100%);
+            border: 1px solid #2a3050;
+            border-radius: 14px;
+            padding: 24px 28px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden
+        }
+        .welcome-banner::before {
+            content: '';
+            position: absolute;
+            top: -40px;
+            right: -40px;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(79, 142, 247, .15) 0%, transparent 70%)
+        }
+        .welcome-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 6px
+        }
+        .welcome-title span {
+            color: var(--accent)
+        }
+        .welcome-sub {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.6;
+            max-width: 600px
+        }
+        .pakistan-badge {
+            background: #1a5c2a;
+            color: #fff;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            display: inline-block
+        }
+
+        /* ─── SEARCH OVERLAY ────────────────────────────────── */
+        #search-results {
+            display: none;
+            position: fixed;
+            top: 54px;
+            left: var(--sidebar-w);
+            right: 0;
+            bottom: 0;
+            background: var(--bg);
+            z-index: 100;
+            overflow-y: auto;
+            padding: 20px 24px;
+            transition: background var(--transition)
+        }
+        #search-results.active {
+            display: block
+        }
+        .sr-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: border-color .15s
+        }
+        .sr-item:hover {
+            border-color: var(--accent)
+        }
+        .sr-name {
+            font-size: 14px;
+            color: var(--text)
+        }
+        .sr-cat {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .recent-searches {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 12px
+        }
+        .recent-tag {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 2px 12px;
+            font-size: 12px;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all .15s
+        }
+        .recent-tag:hover {
+            border-color: var(--accent);
+            color: var(--accent)
+        }
+
+        /* ─── TOAST ──────────────────────────────────────────── */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--card-bg);
+            border: 1px solid var(--accent);
+            border-radius: 10px;
+            padding: 12px 20px;
+            color: var(--text);
+            box-shadow: var(--shadow);
+            z-index: 999;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all .3s ease;
+            pointer-events: none;
+            max-width: 400px
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .hamburger {
+            display: none;
+            font-size: 24px;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            padding: 4px
+        }
+        @media(max-width:768px) {
+            .hamburger {
+                display: block
+            }
+            #sidebar {
+                position: fixed;
+                left: -280px;
+                top: 0;
+                bottom: 0;
+                width: 280px;
+                z-index: 200;
+                transition: left .3s ease;
+                box-shadow: var(--shadow)
+            }
+            #sidebar.open {
+                left: 0
+            }
+            #search-results {
+                left: 0
+            }
+            #global-search {
+                width: 140px
+            }
+            .header-right .credit {
+                display: none
+            }
+            .card-grid {
+                grid-template-columns: 1fr 1fr
+            }
+            .section-actions {
+                flex-direction: column;
+                align-items: stretch
+            }
+        }
+        @media(max-width:480px) {
+            .card-grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        .backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .5);
+            z-index: 150
+        }
+        .backdrop.active {
+            display: block
+        }
+        .light-mode .backdrop {
+            background: rgba(0, 0, 0, .2)
+        }
+
+        /* ─── MODALS ─────────────────────────────────────────── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .7);
+            z-index: 300;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px)
+        }
+        .modal-overlay.active {
+            display: flex
+        }
+        .modal {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 540px;
+            width: 92%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow)
+        }
+        .modal h3 {
+            color: var(--text);
+            margin-bottom: 16px;
+            font-size: 18px
+        }
+        .modal label {
+            font-size: 13px;
+            color: var(--muted);
+            display: block;
+            margin: 10px 0 4px
+        }
+        .modal input,
+        .modal select,
+        .modal textarea {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 13px;
+            font-family: inherit
+        }
+        .modal input:focus,
+        .modal select:focus,
+        .modal textarea:focus {
+            outline: none;
+            border-color: var(--accent)
+        }
+        .modal .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            justify-content: flex-end
+        }
+        .modal .btn-group .btn {
+            flex: 1
+        }
+
+        /* ─── NOTES ──────────────────────────────────────────── */
+        .notes-panel {
+            margin-top: 20px;
+            border-top: 1px solid var(--card-border);
+            padding-top: 16px
+        }
+        .notes-panel textarea {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 10px;
+            color: var(--text);
+            font-size: 13px;
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit
+        }
+        .notes-panel textarea:focus {
+            outline: none;
+            border-color: var(--accent)
+        }
+
+        .top-tools-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px
+        }
+        .top-tool-tag {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 12px;
+            color: var(--text)
+        }
+        .top-tool-tag .count {
+            color: var(--accent);
+            font-weight: 700;
+            margin-left: 4px
+        }
+        .custom-tool-badge {
+            background: var(--yellow);
+            color: #1f1a00;
+            font-size: 9px;
+            border-radius: 10px;
+            padding: 0 8px;
+            margin-left: 6px
+        }
+
+        /* ─── HIDDEN DATA SPECIFIC ───────────────────────────── */
+        .dork-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 8px;
+            margin: 10px 0
+        }
+        .dork-tag {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: var(--text);
+            cursor: pointer;
+            transition: all .15s;
+            text-align: center;
+            font-family: 'Consolas', monospace;
+            font-size: 11px
+        }
+        .dork-tag:hover {
+            border-color: var(--accent);
+            background: var(--hover);
+            transform: scale(1.02)
+        }
+        .dork-tag .dork-cat {
+            display: block;
+            font-size: 9px;
+            color: var(--muted);
+            font-family: 'Segoe UI', sans-serif;
+            margin-top: 2px
+        }
+        .result-box {
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 8px 0;
+            font-size: 13px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Consolas', monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: var(--muted)
+        }
+        .result-box .highlight {
+            color: var(--accent)
+        }
+        .deep-search-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 12px 0
+        }
+        .deep-source {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all .15s
+        }
+        .deep-source:hover {
+            border-color: var(--accent);
+            background: var(--hover)
+        }
+        .deep-source .src-icon {
+            font-size: 18px
+        }
+        .deep-source .src-name {
+            font-size: 13px;
+            color: var(--text)
+        }
+        .deep-source .src-desc {
+            font-size: 11px;
+            color: var(--muted)
+        }
+        @media(max-width:600px) {
+            .deep-search-grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        .hidden-badge {
+            display: inline-block;
+            background: var(--accent4);
+            color: #1f1a00;
+            font-size: 8px;
+            font-weight: 700;
+            padding: 1px 8px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-left: 6px
+        }
+
+        /* ─── DARK MODE OVERRIDES FOR LIGHT ─────────────────── */
+        .light-mode .card a {
+            border-bottom-color: #e1e4e8
+        }
+        .light-mode .tool-table thead tr {
+            background: #f6f8fa
+        }
+        .light-mode .tool-table tbody tr {
+            border-bottom-color: #e1e4e8
+        }
+        .light-mode .welcome-banner {
+            background: linear-gradient(135deg, #e8edf5 0%, #ffffff 100%);
+            border-color: #d0d7de
+        }
+        .light-mode .welcome-banner::before {
+            background: radial-gradient(circle, rgba(79, 142, 247, .08) 0%, transparent 70%)
+        }
+        .light-mode .dork-tag {
+            background: #f6f8fa
+        }
+        .light-mode .result-box {
+            background: #f6f8fa
+        }
+        .light-mode .deep-source {
+            background: #f6f8fa
+        }
+        .light-mode .modal input,
+        .light-mode .modal select,
+        .light-mode .modal textarea {
+            background: #f6f8fa
+        }
+        .light-mode .notes-panel textarea {
+            background: #f6f8fa
+        }
+
+        /* ─── SPINNER ─────────────────────────────────────────── */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--card-border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin .6s linear infinite
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .glow-text {
+            color: var(--accent4);
+            text-shadow: 0 0 20px rgba(240, 168, 50, .2)
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="backdrop" id="backdrop" onclick="closeSidebar()"></div>
+
+        <!-- ─── SIDEBAR ────────────────────────────────────── -->
+        <div id="sidebar">
+            <div id="header" style="height:54px;border-bottom:1px solid var(--card-border);padding:0 16px;display:flex;align-items:center;gap:10px;flex-shrink:0">
+                <span style="font-size:20px">🔍</span>
+                <span style="font-weight:800;font-size:15px;color:var(--accent);letter-spacing:.4px">OSINT PK</span>
+                <button class="hamburger" onclick="closeSidebar()" style="margin-left:auto;font-size:18px">✕</button>
+            </div>
+            <div style="overflow-y:auto;flex:1;padding-bottom:16px" id="sidebar-nav">
+                <div class="sidebar-header">Navigation <span class="badge" id="total-tools-badge">0 tools</span></div>
+                <div class="nav-item active" onclick="showSection('home',this)"><span class="icon">🏠</span>Home<span class="nav-count">All</span></div>
+                <div class="nav-item" onclick="showSection('hidden',this)"><span class="icon">🕵️</span>Hidden Data <span class="badge-new" style="font-size:8px;background:var(--accent4);color:#1f1a00;padding:0 6px;border-radius:8px;margin-left:auto">NEW</span><span class="nav-count" id="cnt-hidden">20</span></div>
+                <div class="nav-item" onclick="showSection('pakistan',this)"><span class="icon">🇵🇰</span>Pakistan OSINT<span class="nav-count" id="cnt-pakistan">12</span></div>
+                <div class="nav-item" onclick="showSection('name',this)"><span class="icon">👤</span>Name Search<span class="nav-count" id="cnt-name">22</span></div>
+                <div class="nav-item" onclick="showSection('email',this)"><span class="icon">📧</span>Email Tools<span class="nav-count" id="cnt-email">24</span></div>
+                <div class="nav-item" onclick="showSection('username',this)"><span class="icon">@</span>Username<span class="nav-count" id="cnt-username">10</span></div>
+                <div class="nav-item" onclick="showSection('social',this)"><span class="icon">📱</span>Social Media<span class="nav-count" id="cnt-social">38</span></div>
+                <div class="nav-item" onclick="showSection('frameworks',this)"><span class="icon">🕸️</span>Frameworks<span class="nav-count" id="cnt-frameworks">18</span></div>
+                <div class="nav-item" onclick="showSection('search',this)"><span class="icon">🔎</span>Search Engines<span class="nav-count" id="cnt-search">28</span></div>
+                <div class="nav-item" onclick="showSection('phone',this)"><span class="icon">📞</span>Phone/Telecom<span class="nav-count" id="cnt-phone">15</span></div>
+                <div class="nav-item" onclick="showSection('domain',this)"><span class="icon">🌐</span>Domain/IP<span class="nav-count" id="cnt-domain">22</span></div>
+                <div class="nav-item" onclick="showSection('darkweb',this)"><span class="icon">🕶️</span>Dark Web<span class="nav-count" id="cnt-darkweb">8</span></div>
+                <div class="nav-item" onclick="showSection('images',this)"><span class="icon">🖼️</span>Images/Docs<span class="nav-count" id="cnt-images">18</span></div>
+                <div class="nav-item" onclick="showSection('maps',this)"><span class="icon">🗺️</span>Maps/Location<span class="nav-count" id="cnt-maps">12</span></div>
+                <div class="nav-item" onclick="showSection('leaks',this)"><span class="icon">💧</span>Leaks/Breaches<span class="nav-count" id="cnt-leaks">10</span></div>
+                <div class="nav-item" onclick="showSection('people',this)"><span class="icon">🧑‍🤝‍🧑</span>People Search<span class="nav-count" id="cnt-people">22</span></div>
+                <div class="nav-item" onclick="showSection('hacking',this)"><span class="icon">🛡️</span>Hacking/Cyber<span class="nav-count" id="cnt-hacking">18</span></div>
+                <div class="nav-item" onclick="showSection('court',this)"><span class="icon">⚖️</span>Court/Gov<span class="nav-count" id="cnt-court">12</span></div>
+                <div class="nav-item" onclick="showSection('translation',this)"><span class="icon">🌍</span>Translation<span class="nav-count" id="cnt-translation">14</span></div>
+                <div class="nav-item" onclick="showSection('privacy',this)"><span class="icon">🔐</span>Privacy Tools<span class="nav-count" id="cnt-privacy">14</span></div>
+                <div class="nav-item" onclick="showSection('ai',this)"><span class="icon">🤖</span>AI Tools<span class="nav-count" id="cnt-ai">8</span></div>
+                <div class="nav-item" onclick="showSection('courses',this)"><span class="icon">📚</span>Courses<span class="nav-count" id="cnt-courses">10</span></div>
+                <div class="nav-item" onclick="showSection('twitter',this)"><span class="icon">🐦</span>Twitter OSINT<span class="nav-count" id="cnt-twitter">22</span></div>
+                <div class="nav-item" onclick="showSection('instagram',this)"><span class="icon">📸</span>Instagram OSINT<span class="nav-count" id="cnt-instagram">16</span></div>
+                <div class="nav-item" onclick="showSection('crypto',this)"><span class="icon">₿</span>Cryptocurrency<span class="nav-count" id="cnt-crypto">12</span></div>
+                <div class="nav-item" onclick="showSection('vehicle',this)"><span class="icon">🚗</span>Vehicle / Transport<span class="nav-count" id="cnt-vehicle">8</span></div>
+                <div class="nav-item" onclick="showSection('iot',this)"><span class="icon">📡</span>IoT / Smart Devices<span class="nav-count" id="cnt-iot">8</span></div>
+                <div class="nav-item" onclick="showSection('academic',this)"><span class="icon">📚</span>Academic / Research<span class="nav-count" id="cnt-academic">8</span></div>
+                <div class="nav-item" onclick="showSection('codeleaks',this)"><span class="icon">💻</span>Code / Repo Leaks<span class="nav-count" id="cnt-codeleaks">8</span></div>
+                <div class="nav-item" onclick="showSection('streaming',this)"><span class="icon">🎥</span>Streaming / Content<span class="nav-count" id="cnt-streaming">8</span></div>
+                <div class="nav-item" onclick="showSection('fintech',this)"><span class="icon">🏦</span>Fintech / Banking PK<span class="nav-count" id="cnt-fintech">8</span></div>
+                <div class="nav-item" onclick="showSection('misc',this)"><span class="icon">🔧</span>Misc Tools<span class="nav-count" id="cnt-misc">24</span></div>
+                <div style="padding:16px 16px 4px;font-size:10px;font-weight:700;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase">Info</div>
+                <div class="nav-item" onclick="showSection('about',this)"><span class="icon">ℹ️</span>About</div>
+            </div>
+        </div>
+
+        <!-- ─── MAIN ────────────────────────────────────────── -->
+        <div id="main">
+            <div id="header">
+                <div style="display:flex;align-items:center;gap:10px">
+                    <button class="hamburger" onclick="toggleSidebar()" style="display:none">☰</button>
+                    <div class="logo">
+                        <span style="font-size:18px">🔍</span>
+                        <span id="section-title-header">Home</span>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <input id="global-search" placeholder="🔍  Search all tools..." oninput="globalSearch(this.value)" onkeydown="if(event.key==='Escape'){clearSearch()}"/>
+                    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌓</button>
+                    <button class="focus-toggle" onclick="toggleFocus()" title="Focus mode">🎯</button>
+                    <button class="btn btn-yellow" onclick="openCaseManager()" title="Case Folders">📁</button>
+                    <button class="btn btn-primary" onclick="openAddTool()" title="Add custom tool">➕</button>
+                    <span class="credit">Made by <span>Wasif Ali</span></span>
+                </div>
+            </div>
+
+            <!-- ─── SEARCH OVERLAY ──────────────────────────── -->
+            <div id="search-results">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+                    <span style="font-size:16px;font-weight:700" id="sr-heading">Search results</span>
+                    <div style="display:flex;gap:8px">
+                        <button class="btn btn-primary" onclick="openAllSearchResults()">⬇ Open All</button>
+                        <button class="btn" onclick="clearSearch()">✕ Close</button>
+                    </div>
+                </div>
+                <div id="sr-list"></div>
+            </div>
+
+            <div id="content">
+
+                <!-- ═══════════════ HOME ═══════════════ -->
+                <div id="home" class="section active">
+                    <div class="welcome-banner">
+                        <div class="welcome-title">Welcome to <span>OSINT Pro — Advanced</span> 🇵🇰</div>
+                        <div class="welcome-sub">Full investigation workstation with <strong>Hidden Data Discovery</strong>, case folders, custom tools, delayed opening, copy URLs, notes, and analytics.</div>
+                        <div style="margin-top:14px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:16px">
+                            <span>🛠️ <strong style="color:var(--accent)" id="total-tools-display">300+</strong> tools</span>
+                            <span>📂 <strong style="color:var(--accent)">32</strong> categories</span>
+                            <span>⭐ Favorites, 📁 Cases, ✏️ Custom tools</span>
+                            <span><span class="pakistan-badge">🇵🇰 Pakistan Optimized</span></span>
+                            <span><span class="pakistan-badge" style="background:var(--accent4);color:#1f1a00">🕵️ Hidden Data Discovery</span></span>
+                        </div>
+                    </div>
+                    <div class="stats-bar">
+                        <div class="stat-card"><div class="stat-num" id="total-tools-stat">300+</div><div class="stat-label">Total Tools</div></div>
+                        <div class="stat-card"><div class="stat-num">32</div><div class="stat-label">Categories</div></div>
+                        <div class="stat-card"><div class="stat-num">⭐ <span id="fav-count-stat">0</span></div><div class="stat-label">Favorites</div></div>
+                        <div class="stat-card"><div class="stat-num">📁 <span id="case-count-stat">0</span></div><div class="stat-label">Saved Cases</div></div>
+                    </div>
+                    <div style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;padding:16px 20px;margin-bottom:20px">
+                        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+                            <span style="font-weight:700;font-size:14px;color:var(--text)">🔥 Most Used Tools</span>
+                            <span style="font-size:11px;color:var(--muted)">Based on your clicks</span>
+                        </div>
+                        <div class="top-tools-list" id="top-tools-list"><span style="color:var(--muted);font-size:13px">Start clicking tools to build your top 10 list.</span></div>
+                    </div>
+                    <div class="card-grid">
+                        <div class="card"><div class="card-header"><span class="card-icon">🕵️</span><span class="card-title">Hidden Data</span></div>
+                            <a href="#" onclick="navTo('hidden')">🔍 Google Dorks Builder</a>
+                            <a href="#" onclick="navTo('hidden')">🗄️ Wayback Machine Explorer</a>
+                            <a href="#" onclick="navTo('hidden')">📁 Sitemap & Robots.txt</a>
+                            <a href="#" onclick="navTo('hidden')">🔎 Deep Search Engine</a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">🇵🇰</span><span class="card-title">Pakistan OSINT</span></div>
+                            <a href="#" onclick="navTo('pakistan')">NADRA CNIC Verify</a>
+                            <a href="#" onclick="navTo('pakistan')">PTA SIM Info</a>
+                            <a href="#" onclick="navTo('pakistan')">FBR Tax Directory</a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">👤</span><span class="card-title">Name Search</span></div>
+                            <a href="#" onclick="navTo('name')">TruePeopleSearch</a>
+                            <a href="#" onclick="navTo('name')">Spokeo</a>
+                            <a href="#" onclick="navTo('name')">Radaris</a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">📧</span><span class="card-title">Email OSINT</span></div>
+                            <a href="https://epieos.com" target="_blank">Epieos</a>
+                            <a href="https://haveibeenpwned.com" target="_blank">HaveIBeenPwned</a>
+                            <a href="https://hunter.io" target="_blank">Hunter.io</a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">🕸️</span><span class="card-title">Frameworks</span></div>
+                            <a href="https://osintframework.com" target="_blank">OSINT Framework</a>
+                            <a href="https://start.me/p/m6XQ08/osint" target="_blank">Start.me OSINT</a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">🌐</span><span class="card-title">Domain/IP</span></div>
+                            <a href="https://www.shodan.io" target="_blank">Shodan</a>
+                            <a href="https://dnsdumpster.com" target="_blank">DNSDumpster</a>
+                            <a href="https://www.virustotal.com" target="_blank">VirusTotal</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════════ HIDDEN DATA ═══════════════ -->
+                <div id="hidden" class="section">
+                    <div class="section-title">🕵️ Hidden Data Discovery <span class="badge-new">NEW</span></div>
+                    <div class="section-sub">Find public data that's hidden — unindexed pages, metadata, cached content, open directories, exposed buckets, and more.</div>
+                    <div class="section-actions">
+                        <div class="badge-tools">🔗 <span id="hidden-count-display">20</span> tools</div>
+                        <button class="btn btn-green" onclick="openAllSectionLinks('hidden')">⚡ Open All</button>
+                        <button class="btn btn-outline" onclick="copyAllLinks('hidden')">📋 Copy URLs</button>
+                        <button class="btn btn-yellow btn-sm" onclick="runDeepSearch()">🔎 Deep Search</button>
+                        <select id="delay-select" style="margin-left:auto"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select>
+                    </div>
+
+                    <!-- Dorks Builder -->
+                    <div style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;padding:16px 20px;margin-bottom:16px">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+                            <span style="font-weight:700;font-size:14px;color:var(--text)">🔍 Google Dorks Builder</span>
+                            <span style="font-size:11px;color:var(--muted)">Click a dork to copy, then paste into Google</span>
+                        </div>
+                        <div class="search-bar">
+                            <input id="dork-target" placeholder="Target domain or keyword" style="flex:1.5" value="site:example.com"/>
+                            <select id="dork-category" style="flex:1">
+                                <option value="all">📂 All Dorks</option>
+                                <option value="files">📄 Files (pdf,xls,doc)</option>
+                                <option value="dirs">📁 Directories</option>
+                                <option value="login">🔐 Login/Admin</option>
+                                <option value="config">⚙️ Config/Env</option>
+                                <option value="db">🗄️ Databases</option>
+                                <option value="cam">📷 Cameras</option>
+                                <option value="social">👤 Social Data</option>
+                                <option value="gov">🏛️ Government</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="buildDork()">🔍 Build & Copy</button>
+                        </div>
+                        <div class="dork-grid" id="dork-grid"></div>
+                        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com filetype:pdf')">📄 PDF</button>
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com filetype:xls')">📊 XLS</button>
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com filetype:doc')">📝 DOC</button>
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com intitle:admin')">🔐 Admin</button>
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com inurl:login')">🔑 Login</button>
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com intitle:index.of')">📁 Index</button>
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com ext:env')">⚙️ .env</button>
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com ext:sql')">🗄️ SQL</button>
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com inurl:wp-content')">📂 WordPress</button>
+                            <button class="btn btn-sm btn-outline" onclick="copyDork('site:target.com intitle:weather')">🌤️ Weather</button>
+                        </div>
+                    </div>
+
+                    <!-- Deep Search -->
+                    <div style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;padding:16px 20px;margin-bottom:16px">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+                            <span style="font-weight:700;font-size:14px;color:var(--text)">🔎 Deep Search — Multi‑Source</span>
+                            <span style="font-size:11px;color:var(--muted)">Search across hidden data sources</span>
+                        </div>
+                        <div class="search-bar">
+                            <input id="deep-query" placeholder="Enter domain, IP, or keyword..." style="flex:2" value="example.com"/>
+                            <button class="btn btn-primary" onclick="runDeepSearch()">🔎 Search All</button>
+                        </div>
+                        <div class="deep-search-grid" id="deep-grid">
+                            <div class="deep-source" onclick="deepSource('wayback')"><span class="src-icon">🗄️</span><div><div class="src-name">Wayback Machine</div><div class="src-desc">Historical snapshots</div></div></div>
+                            <div class="deep-source" onclick="deepSource('shodan')"><span class="src-icon">🌐</span><div><div class="src-name">Shodan</div><div class="src-desc">IoT & devices</div></div></div>
+                            <div class="deep-source" onclick="deepSource('censys')"><span class="src-icon">🔍</span><div><div class="src-name">Censys</div><div class="src-desc">Internet exposure</div></div></div>
+                            <div class="deep-source" onclick="deepSource('virustotal')"><span class="src-icon">🦠</span><div><div class="src-name">VirusTotal</div><div class="src-desc">Domain/IP intelligence</div></div></div>
+                            <div class="deep-source" onclick="deepSource('dns')"><span class="src-icon">📡</span><div><div class="src-name">DNS Dumpster</div><div class="src-desc">DNS enumeration</div></div></div>
+                            <div class="deep-source" onclick="deepSource('securitytrails')"><span class="src-icon">🔐</span><div><div class="src-name">SecurityTrails</div><div class="src-desc">Domain history</div></div></div>
+                            <div class="deep-source" onclick="deepSource('crt')"><span class="src-icon">📜</span><div><div class="src-name">crt.sh</div><div class="src-desc">Certificate logs</div></div></div>
+                            <div class="deep-source" onclick="deepSource('github')"><span class="src-icon">💻</span><div><div class="src-name">GitHub Code</div><div class="src-desc">Public repos</div></div></div>
+                        </div>
+                        <div id="deep-results" class="result-box" style="display:none;margin-top:8px">Results will appear here...</div>
+                    </div>
+
+                    <!-- Hidden Data Tools -->
+                    <div class="card-grid">
+                        <div class="card"><div class="card-header"><span class="card-icon">🗄️</span><span class="card-title">Wayback & Archives</span></div>
+                            <a href="https://web.archive.org" target="_blank">Wayback Machine <span class="hidden-badge">hidden</span></a>
+                            <a href="https://archive.ph" target="_blank">Archive.ph <span class="hidden-badge">hidden</span></a>
+                            <a href="https://cachedview.nl" target="_blank">CachedView <span class="hidden-badge">hidden</span></a>
+                            <a href="https://timetravel.mementoweb.org" target="_blank">Time Travel <span class="hidden-badge">hidden</span></a>
+                            <a href="https://archivebox.io" target="_blank">ArchiveBox <span class="hidden-badge">hidden</span></a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">📁</span><span class="card-title">Sitemap & Robots</span></div>
+                            <a href="https://www.xml-sitemaps.com" target="_blank">XML Sitemap Generator <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.sitemap.org" target="_blank">Sitemap.org <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.robotstxt.org" target="_blank">Robots.txt Guide <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.seositecheckup.com/tools/robots-txt-tester" target="_blank">Robots Tester <span class="hidden-badge">hidden</span></a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">🪣</span><span class="card-title">Public Buckets</span></div>
+                            <a href="https://buckets.grayhatwarfare.com" target="_blank">GrayHat Buckets <span class="hidden-badge">hidden</span></a>
+                            <a href="https://osint.sh/buckets" target="_blank">OSINT.sh Buckets <span class="hidden-badge">hidden</span></a>
+                            <a href="https://github.com/nahamsec/aws-tools" target="_blank">AWS Tools <span class="hidden-badge">hidden</span></a>
+                            <a href="https://buckethacker.github.io" target="_blank">Bucket Hacker <span class="hidden-badge">hidden</span></a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">💻</span><span class="card-title">GitHub & Code</span></div>
+                            <a href="https://grep.app" target="_blank">Grep.app <span class="hidden-badge">hidden</span></a>
+                            <a href="https://publicwww.com" target="_blank">PublicWWW <span class="hidden-badge">hidden</span></a>
+                            <a href="https://sourcegraph.com" target="_blank">Sourcegraph <span class="hidden-badge">hidden</span></a>
+                            <a href="https://github.com/search" target="_blank">GitHub Advanced <span class="hidden-badge">hidden</span></a>
+                            <a href="https://trufflesecurity.com" target="_blank">TruffleHog <span class="hidden-badge">hidden</span></a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">📷</span><span class="card-title">Metadata & EXIF</span></div>
+                            <a href="https://exifdata.com" target="_blank">EXIF Viewer <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.get-metadata.com" target="_blank">Get-Metadata <span class="hidden-badge">hidden</span></a>
+                            <a href="https://fotoforensics.com" target="_blank">FotoForensics <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.verexif.com" target="_blank">Verexif <span class="hidden-badge">hidden</span></a>
+                            <a href="https://metapicz.com" target="_blank">MetaPicz <span class="hidden-badge">hidden</span></a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Open Directories</span></div>
+                            <a href="https://www.eyeofjustice.com/od" target="_blank">Eye of Justice <span class="hidden-badge">hidden</span></a>
+                            <a href="https://open-directory.herokuapp.com" target="_blank">Open Directory Search <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.mmnt.net" target="_blank">MMNT <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.search-22.com" target="_blank">Search-22 <span class="hidden-badge">hidden</span></a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">🔐</span><span class="card-title">Exposed Data</span></div>
+                            <a href="https://leakcheck.io" target="_blank">LeakCheck <span class="hidden-badge">hidden</span></a>
+                            <a href="https://snusbase.com" target="_blank">Snusbase <span class="hidden-badge">hidden</span></a>
+                            <a href="https://dehashed.com" target="_blank">DeHashed <span class="hidden-badge">hidden</span></a>
+                            <a href="https://intelx.io" target="_blank">IntelX <span class="hidden-badge">hidden</span></a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">📡</span><span class="card-title">Cache & Snapshots</span></div>
+                            <a href="https://cachedview.com" target="_blank">Cached View <span class="hidden-badge">hidden</span></a>
+                            <a href="https://webcache.googleusercontent.com" target="_blank">Google Cache <span class="hidden-badge">hidden</span></a>
+                            <a href="https://cc.bingj.com/cache.aspx" target="_blank">Bing Cache <span class="hidden-badge">hidden</span></a>
+                            <a href="https://archive.vn" target="_blank">Archive.vn <span class="hidden-badge">hidden</span></a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">🔎</span><span class="card-title">Advanced Search</span></div>
+                            <a href="https://www.google.com/advanced_search" target="_blank">Google Advanced <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.bing.com/advancedsearch" target="_blank">Bing Advanced <span class="hidden-badge">hidden</span></a>
+                            <a href="https://search.marginalia.nu" target="_blank">Marginalia <span class="hidden-badge">hidden</span></a>
+                            <a href="https://millionshort.com" target="_blank">Million Short <span class="hidden-badge">hidden</span></a>
+                        </div>
+                        <div class="card"><div class="card-header"><span class="card-icon">🛡️</span><span class="card-title">Security Exposure</span></div>
+                            <a href="https://viz.greynoise.io" target="_blank">GreyNoise <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.abuseipdb.com" target="_blank">AbuseIPDB <span class="hidden-badge">hidden</span></a>
+                            <a href="https://urlscan.io" target="_blank">URLScan <span class="hidden-badge">hidden</span></a>
+                            <a href="https://www.hybrid-analysis.com" target="_blank">Hybrid Analysis <span class="hidden-badge">hidden</span></a>
+                        </div>
+                    </div>
+                    <div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-hidden" placeholder="Add investigation notes for this category..."></textarea></div>
+                </div>
+
+                <!-- ═══════════════ PAKISTAN ═══════════════ -->
+                <div id="pakistan" class="section"><div class="section-title">🇵🇰 Pakistan‑Specific OSINT</div><div class="section-sub">Government, telecom, and local directories</div><div class="section-actions"><div class="badge-tools">🔗 <span id="pakistan-count-display">12</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('pakistan')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('pakistan')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🆔</span><span class="card-title">National Identity</span></div><a href="https://www.nadra.gov.pk" target="_blank">NADRA Official</a><a href="https://www.pakistan.gov.pk" target="_blank">Gov Portal</a><a href="https://www.pta.gov.pk" target="_blank">PTA – Telecom</a><a href="https://www.fbr.gov.pk" target="_blank">FBR Tax</a></div><div class="card"><div class="card-header"><span class="card-icon">📞</span><span class="card-title">Phone / SIM</span></div><a href="https://www.pta.gov.pk/en/sim-information" target="_blank">PTA SIM Info</a><a href="https://www.numlookup.com" target="_blank">NumLookup</a><a href="https://www.truecaller.com" target="_blank">Truecaller</a></div><div class="card"><div class="card-header"><span class="card-icon">📰</span><span class="card-title">News & Archives</span></div><a href="https://www.dawn.com" target="_blank">Dawn</a><a href="https://www.geo.tv" target="_blank">Geo News</a><a href="https://www.brecorder.com" target="_blank">Business Recorder</a></div><div class="card"><div class="card-header"><span class="card-icon">🌐</span><span class="card-title">Local Directories</span></div><a href="https://www.pakwheels.com" target="_blank">PakWheels</a><a href="https://www.zameen.com" target="_blank">Zameen</a><a href="https://www.olx.com.pk" target="_blank">OLX PK</a></div><div class="card"><div class="card-header"><span class="card-icon">⚖️</span><span class="card-title">Court / Legal</span></div><a href="https://www.supremecourt.gov.pk" target="_blank">Supreme Court</a><a href="https://www.lhc.gov.pk" target="_blank">Lahore High Court</a><a href="https://www.sindhhighcourt.gov.pk" target="_blank">Sindh High Court</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-pakistan" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ═══════════════ NAME ═══════════════ -->
+                <div id="name" class="section"><div class="section-title">👤 Name Search Tools</div><div class="section-sub">Enter a name, populate, and open all.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="name-count-display">22</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('name')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('name')">📋 Copy URLs</button><button class="btn btn-outline" onclick="clearRecentNames()">🗑️ History</button><select id="saved-searches-select" onchange="applySavedSearch(this.value)"><option value="">🔖 Saved Searches</option></select><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="recent-searches" id="name-recent"></div><div class="search-bar"><input id="ns-first" placeholder="First name"/><input id="ns-last" placeholder="Last name"/><button class="btn btn-primary" onclick="populateName()">↓ Populate</button><button class="btn btn-yellow" onclick="saveCurrentSearch()">💾 Save Search</button><button class="btn btn-green" onclick="submitNameAll()">⚡ Submit All</button></div><table class="tool-table"><thead><tr><th>Name</th><th>Last</th><th>Tool</th></tr></thead><tbody id="name-tbody"><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.truepeoplesearch.com/results?name=John+Doe" target="_blank">TruePeople</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.fastpeoplesearch.com/name/John-Doe" target="_blank">FastPeople</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://nuwber.com/search?name=John+Doe" target="_blank">Nuwber</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://xlek.com/search_result.php?full_name=John+Doe" target="_blank">XLEK</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.familytreenow.com/search/genealogy/results?first=John&last=Doe" target="_blank">FamilyTreeNow</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://intelius.com/people-search/results/John-Doe" target="_blank">Intelius</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://radaris.com/p/John/Doe" target="_blank">Radaris</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.cyberbackgroundchecks.com/people/John/Doe" target="_blank">CyberBackground</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.spytox.com/people/John-Doe" target="_blank">Spytox</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.searchpeoplefree.com/find/John/Doe" target="_blank">SearchPeople</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.spokeo.com/John-Doe" target="_blank">Spokeo</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.advancedbackgroundchecks.com/search/John+Doe" target="_blank">AdvBackground</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.zabasearch.com/people/John+Doe" target="_blank">Zabasearch</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.truthfinder.com/people-search/?firstName=John&lastName=Doe" target="_blank">TruthFinder</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.whitepages.com/name/John-Doe" target="_blank">WhitePages</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.peoplebyname.com/people/Doe/John" target="_blank">PeopleByName</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://thatsthem.com/name/John-Doe" target="_blank">ThatsThem</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://clustrmaps.com/persons/John-Doe" target="_blank">ClustrMaps</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.webmii.com/people/John/Doe" target="_blank">WebMii</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.yasni.com/John+Doe/check+people" target="_blank">Yasni</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.peoplefinders.com/people/John-Doe" target="_blank">PeopleFinders</a></td></tr><tr><td class="ns-full">John Doe</td><td class="ns-ln">Doe</td><td><a class="tool-link" href="https://www.peekyou.com/John_Doe" target="_blank">PeekYou</a></td></tr></tbody></table><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-name" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ═══════════════ EMAIL ═══════════════ -->
+                <div id="email" class="section"><div class="section-title">📧 Email Investigation Tools</div><div class="section-sub">Verify and trace email addresses.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="email-count-display">24</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('email')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('email')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="search-bar"><input id="email-in" placeholder="email@example.com" style="flex:2"/><button class="btn btn-primary" onclick="emailGo()">Epieos</button><button class="btn" onclick="emailHIBP()">HIBP</button><button class="btn" onclick="emailHunter()">Hunter</button></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Investigation</span></div><a href="https://epieos.com" target="_blank">Epieos</a><a href="https://osint.industries" target="_blank">OSINT Industries</a><a href="https://intelx.io" target="_blank">IntelX</a><a href="https://centralops.net/co" target="_blank">CentralOps</a><a href="https://aware-online.com/osint-tools/email-osint-tools" target="_blank">Aware Online</a><a href="https://www.voilanorbert.com" target="_blank">Norbert</a></div><div class="card"><div class="card-header"><span class="card-icon">✅</span><span class="card-title">Verification</span></div><a href="https://hunter.io/email-verifier" target="_blank">Hunter.io Verifier</a><a href="https://tools.emailhippo.com" target="_blank">Email Hippo</a><a href="https://www.verifyemailaddress.org" target="_blank">Verify Email</a><a href="https://mailtester.com" target="_blank">MailTester</a><a href="https://mailcheck.ai" target="_blank">MailCheck</a><a href="https://www.mail.com" target="_blank">Mail.com</a></div><div class="card"><div class="card-header"><span class="card-icon">💧</span><span class="card-title">Breach Check</span></div><a href="https://haveibeenpwned.com" target="_blank">HaveIBeenPwned</a><a href="https://breachdirectory.org" target="_blank">BreachDirectory</a><a href="https://dehashed.com" target="_blank">DeHashed</a><a href="https://intelx.io" target="_blank">IntelX</a></div><div class="card"><div class="card-header"><span class="card-icon">🔎</span><span class="card-title">Format/Finder</span></div><a href="https://hunter.io" target="_blank">Hunter.io</a><a href="https://www.email-format.com" target="_blank">Email Format</a><a href="https://snov.io" target="_blank">Snov.io</a><a href="https://www.manycontacts.com" target="_blank">ManyContacts</a><a href="https://www.guerrillamail.com" target="_blank">GuerillaMail</a><a href="https://protonmail.com" target="_blank">ProtonMail</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-email" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ═══════════════ USERNAME ═══════════════ -->
+                <div id="username" class="section"><div class="section-title">@ Username Search</div><div class="section-sub">Find accounts across platforms.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="username-count-display">10</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('username')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('username')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="search-bar"><input id="uname-in" placeholder="username"/><button class="btn btn-primary" onclick="unameGo()">WhatsMyName</button><button class="btn" onclick="unameSherlock()">Sherlock</button></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Multi-Platform</span></div><a href="https://whatsmyname.app" target="_blank">WhatsMyName</a><a href="https://sherlock-project.github.io" target="_blank">Sherlock</a><a href="https://namechk.com" target="_blank">Namechk</a><a href="https://knowem.com" target="_blank">KnowEm</a><a href="https://checkusernames.com" target="_blank">CheckUsernames</a></div><div class="card"><div class="card-header"><span class="card-icon">📊</span><span class="card-title">Analytics</span></div><a href="https://socialblade.com" target="_blank">Social Blade</a><a href="https://www.social-searcher.com" target="_blank">SocialSearcher</a><a href="https://pipl.com" target="_blank">Pipl</a><a href="https://www.spokeo.com" target="_blank">Spokeo</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-username" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── SOCIAL ─── -->
+                <div id="social" class="section"><div class="section-title">📱 Social Media OSINT</div><div class="section-sub">Investigate profiles and posts.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="social-count-display">38</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('social')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('social')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">👤</span><span class="card-title">Facebook</span></div><a href="https://www.facebook.com" target="_blank">Facebook</a><a href="https://findmyfbid.in" target="_blank">FindMyFBID</a><a href="https://lookup-id.com" target="_blank">FB ID Lookup</a><a href="https://www.facebook.com/directory/people" target="_blank">People Directory</a><a href="https://fb.watch" target="_blank">FB Video</a><a href="https://www.meetfranz.com" target="_blank">MeetFranz</a></div><div class="card"><div class="card-header"><span class="card-icon">📸</span><span class="card-title">Instagram</span></div><a href="https://www.instagram.com" target="_blank">Instagram</a><a href="https://downloadgram.org" target="_blank">Downloadgram</a><a href="https://gramspy.com" target="_blank">GramSpy</a><a href="https://instadp.site" target="_blank">Instadp</a><a href="https://instaloader.github.io" target="_blank">Instaloader</a><a href="https://www.osintgram.com" target="_blank">OSINTgram</a><a href="https://izuum.com" target="_blank">Izuum</a><a href="https://saveg.ru" target="_blank">SaveIG</a></div><div class="card"><div class="card-header"><span class="card-icon">🐦</span><span class="card-title">Twitter/X</span></div><a href="https://twitter.com" target="_blank">Twitter/X</a><a href="https://socialblade.com/twitter" target="_blank">Social Blade</a><a href="https://tweetbinder.com" target="_blank">TweetBinder</a><a href="https://twimap.com" target="_blank">TwiMap</a><a href="https://tweetbeaver.com" target="_blank">TweetBeaver</a><a href="https://www.allmytweets.net" target="_blank">AllMyTweets</a></div><div class="card"><div class="card-header"><span class="card-icon">💼</span><span class="card-title">LinkedIn</span></div><a href="https://linkedin.com" target="_blank">LinkedIn</a><a href="https://www.linkedin2username.com" target="_blank">LinkedIn2Username</a><a href="https://socialblade.com/linkedin" target="_blank">Social Blade LI</a></div><div class="card"><div class="card-header"><span class="card-icon">📌</span><span class="card-title">Pinterest</span></div><a href="https://pinterest.com" target="_blank">Pinterest</a><a href="https://www.pindownload.com" target="_blank">Pin Downloader</a></div><div class="card"><div class="card-header"><span class="card-icon">📺</span><span class="card-title">YouTube</span></div><a href="https://youtube.com" target="_blank">YouTube</a><a href="https://hooktube.com" target="_blank">HookTube</a><a href="https://keepvid.com" target="_blank">Keepvid</a><a href="https://yout.com" target="_blank">Yout.com</a><a href="https://ytcomments.klostermann.es" target="_blank">YTComments</a><a href="https://watchframebyframe.com" target="_blank">WatchFrameByFrame</a></div><div class="card"><div class="card-header"><span class="card-icon">🎮</span><span class="card-title">Reddit</span></div><a href="https://reddit.com" target="_blank">Reddit</a><a href="https://pushshift.io" target="_blank">PushShift</a><a href="https://www.reveddit.com" target="_blank">Reveddit</a><a href="https://redective.com" target="_blank">Redective</a></div><div class="card"><div class="card-header"><span class="card-icon">💬</span><span class="card-title">Telegram/WhatsApp</span></div><a href="https://telegram.org" target="_blank">Telegram</a><a href="https://telegcrack.com" target="_blank">TeleCrack</a><a href="https://www.whatsapp.com" target="_blank">WhatsApp</a><a href="https://web.telegram.org" target="_blank">Telegram Web</a></div><div class="card"><div class="card-header"><span class="card-icon">🎵</span><span class="card-title">TikTok/Snapchat</span></div><a href="https://www.tiktok.com" target="_blank">TikTok</a><a href="https://snapdex.com" target="_blank">SnapDex</a><a href="https://snapmap.snapchat.com" target="_blank">Snap Map</a></div><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">General Social</span></div><a href="https://www.social-searcher.com" target="_blank">SocialSearcher</a><a href="https://socialblade.com" target="_blank">Social Blade</a><a href="https://maltego.com" target="_blank">Maltego</a><a href="https://pipl.com" target="_blank">Pipl</a><a href="https://www.spokeo.com" target="_blank">Spokeo</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-social" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── FRAMEWORKS ─── -->
+                <div id="frameworks" class="section"><div class="section-title">🕸️ OSINT Frameworks</div><div class="section-sub">Master resources and cheatsheets.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="frameworks-count-display">18</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('frameworks')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('frameworks')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🕸️</span><span class="card-title">Main Frameworks</span></div><a href="https://osintframework.com" target="_blank">OSINT Framework</a><a href="https://start.me/p/m6XQ08/osint" target="_blank">Start.me OSINT</a><a href="https://cylect.io" target="_blank">Cylect.io AI</a><a href="https://github.com/tracelabs/awesome-osint" target="_blank">Awesome OSINT</a><a href="https://github.com/wddadk/Offensive-OSINT-Tools" target="_blank">Offensive OSINT</a></div><div class="card"><div class="card-header"><span class="card-icon">📋</span><span class="card-title">Cheatsheets</span></div><a href="https://inteltechniques.com/blog/2019/04/09/cheatsheet-bing-search-nl" target="_blank">Bing Cheatsheet</a><a href="https://inteltechniques.com" target="_blank">IntelTechniques</a><a href="https://osintcurio.us" target="_blank">OSINT Curious</a><a href="https://www.cqcore.uk/osint-cheatsheet" target="_blank">UK Cheatsheet</a></div><div class="card"><div class="card-header"><span class="card-icon">🔗</span><span class="card-title">Bellingcat</span></div><a href="https://www.bellingcat.com/resources/2021/11/01/the-online-investigation-toolkit" target="_blank">Toolkit</a><a href="https://github.com/bellingcat/OSINT-Links" target="_blank">Bellingcat Links</a><a href="https://gijn.org" target="_blank">GIJN</a></div><div class="card"><div class="card-header"><span class="card-icon">💻</span><span class="card-title">GitHub Repos</span></div><a href="https://github.com/DataSploit/datasploit" target="_blank">DataSploit</a><a href="https://github.com/vaguileradiaz/tinfoleak" target="_blank">TinfoLeak</a><a href="https://github.com/tomnomnom/waybackurls" target="_blank">Waybackurls</a><a href="https://github.com/ZUNATIC/SonicShroud" target="_blank">SonicShroud</a><a href="https://github.com/mxrch/GHunt" target="_blank">GHunt</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-frameworks" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── SEARCH ─── -->
+                <div id="search" class="section"><div class="section-title">🔎 Search Engines</div><div class="section-sub">General and specialized search engines.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="search-count-display">28</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('search')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('search')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🔎</span><span class="card-title">General</span></div><a href="https://google.com" target="_blank">Google</a><a href="https://bing.com" target="_blank">Bing</a><a href="https://duckduckgo.com" target="_blank">DuckDuckGo</a><a href="https://yandex.com" target="_blank">Yandex</a><a href="https://search.yahoo.com" target="_blank">Yahoo</a><a href="https://www.startpage.com" target="_blank">Startpage</a></div><div class="card"><div class="card-header"><span class="card-icon">⚙️</span><span class="card-title">Specialized</span></div><a href="https://www.shodan.io" target="_blank">Shodan</a><a href="https://censys.io" target="_blank">Censys</a><a href="https://www.zoomeye.org" target="_blank">ZoomEye</a><a href="https://fofa.info" target="_blank">FOFA</a><a href="https://viz.greynoise.io" target="_blank">GreyNoise</a><a href="https://hunter.how" target="_blank">Hunter.how</a></div><div class="card"><div class="card-header"><span class="card-icon">🖼️</span><span class="card-title">Image Search</span></div><a href="https://images.google.com" target="_blank">Google Images</a><a href="https://yandex.com/images" target="_blank">Yandex Images</a><a href="https://tineye.com" target="_blank">TinEye</a><a href="https://www.bing.com/visualsearch" target="_blank">Bing Visual</a><a href="https://pimeyes.com" target="_blank">PimEyes</a></div><div class="card"><div class="card-header"><span class="card-icon">🗄️</span><span class="card-title">Archives</span></div><a href="https://web.archive.org" target="_blank">Wayback</a><a href="https://archive.ph" target="_blank">Archive.ph</a><a href="https://cachedview.nl" target="_blank">CachedView</a><a href="https://timetravel.mementoweb.org" target="_blank">Time Travel</a></div><div class="card"><div class="card-header"><span class="card-icon">📰</span><span class="card-title">News</span></div><a href="https://news.google.com" target="_blank">Google News</a><a href="https://www.bing.com/news" target="_blank">Bing News</a><a href="https://www.google.com/alerts" target="_blank">Alerts</a><a href="https://mentionmapp.com" target="_blank">MentionMapp</a></div><div class="card"><div class="card-header"><span class="card-icon">🔗</span><span class="card-title">Meta</span></div><a href="https://www.dogpile.com" target="_blank">Dogpile</a><a href="https://search.marginalia.nu" target="_blank">Marginalia</a><a href="https://millionshort.com" target="_blank">Million Short</a><a href="https://www.google.com/advanced_search" target="_blank">Google Advanced</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-search" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── PHONE ─── -->
+                <div id="phone" class="section"><div class="section-title">📞 Phone & Telecom</div><div class="section-sub">Lookup and trace phone numbers.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="phone-count-display">15</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('phone')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('phone')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="search-bar"><input id="phone-in" placeholder="+1234567890"/><button class="btn btn-primary" onclick="phoneGo()">NumLookup</button></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">📞</span><span class="card-title">Lookup</span></div><a href="https://www.numlookup.com" target="_blank">NumLookup</a><a href="https://www.truecaller.com" target="_blank">Truecaller</a><a href="https://www.whitepages.com/phone" target="_blank">WhitePages Phone</a><a href="https://www.spokeo.com/phone-number" target="_blank">Spokeo Phone</a><a href="https://www.callerID.com" target="_blank">CallerID</a><a href="https://www.numspy.com" target="_blank">NumSpy</a></div><div class="card"><div class="card-header"><span class="card-icon">📲</span><span class="card-title">Receive SMS</span></div><a href="https://receive-smss.com" target="_blank">Receive-SMSS</a><a href="https://www.receivesms.co" target="_blank">ReceiveSMS</a><a href="https://smsreceivefree.com" target="_blank">SMSReceiveFree</a><a href="https://onlinesim.io" target="_blank">OnlineSIM</a></div><div class="card"><div class="card-header"><span class="card-icon">🌍</span><span class="card-title">International</span></div><a href="https://www.phonevalidator.com" target="_blank">Phone Validator</a><a href="https://countrycode.org" target="_blank">Country Codes</a><a href="https://www.textmagic.com/free-tools/phone-number-lookup" target="_blank">TextMagic</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-phone" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── DOMAIN ─── -->
+                <div id="domain" class="section"><div class="section-title">🌐 Domain & IP</div><div class="section-sub">Analyze domains, IPs, and DNS.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="domain-count-display">22</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('domain')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('domain')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="search-bar"><input id="domain-in" placeholder="example.com"/><button class="btn btn-primary" onclick="domainGo()">Shodan</button><button class="btn" onclick="domainVT()">VirusTotal</button></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🌐</span><span class="card-title">Domain Info</span></div><a href="https://www.whois.com/whois" target="_blank">Whois.com</a><a href="https://who.is" target="_blank">Who.is</a><a href="https://lookup.icann.org" target="_blank">ICANN</a><a href="https://dnsdumpster.com" target="_blank">DNSDumpster</a><a href="https://securitytrails.com" target="_blank">SecurityTrails</a><a href="https://www.robtex.com" target="_blank">Robtex</a></div><div class="card"><div class="card-header"><span class="card-icon">🖥️</span><span class="card-title">IP Lookup</span></div><a href="https://www.shodan.io" target="_blank">Shodan</a><a href="https://censys.io" target="_blank">Censys</a><a href="https://ipinfo.io" target="_blank">IPInfo</a><a href="https://www.maxmind.com" target="_blank">MaxMind</a><a href="https://ip-api.com" target="_blank">IP-API</a><a href="https://www.abuseipdb.com" target="_blank">AbuseIPDB</a></div><div class="card"><div class="card-header"><span class="card-icon">🔬</span><span class="card-title">Malware</span></div><a href="https://www.virustotal.com" target="_blank">VirusTotal</a><a href="https://urlscan.io" target="_blank">URLScan</a><a href="https://www.hybrid-analysis.com" target="_blank">Hybrid Analysis</a><a href="https://any.run" target="_blank">Any.run</a><a href="https://threatintelligenceplatform.com" target="_blank">ThreatIntel</a></div><div class="card"><div class="card-header"><span class="card-icon">📋</span><span class="card-title">SSL/Tech</span></div><a href="https://crt.sh" target="_blank">crt.sh</a><a href="https://www.ssllabs.com/ssltest" target="_blank">SSL Labs</a><a href="https://builtwith.com" target="_blank">BuiltWith</a><a href="https://www.wappalyzer.com" target="_blank">Wappalyzer</a><a href="https://subdomainfinder.c99.nl" target="_blank">Subdomain Finder</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-domain" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── DARK WEB ─── -->
+                <div id="darkweb" class="section"><div class="section-title">🕶️ Dark Web Tools</div><div class="section-sub">Use responsibly.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="darkweb-count-display">8</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('darkweb')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('darkweb')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🕶️</span><span class="card-title">Directories</span></div><a href="https://www.deepdotweb.com" target="_blank">DeepDotWeb</a><a href="https://hunchly.com/darkweb-report" target="_blank">Hunchly</a><a href="https://www.onionscan.org" target="_blank">OnionScan</a><a href="https://onionshare.org" target="_blank">OnionShare</a><a href="https://www.tornodes.com" target="_blank">TorNodes</a></div><div class="card"><div class="card-header"><span class="card-icon">📥</span><span class="card-title">Access</span></div><a href="https://www.torproject.org/download" target="_blank">Tor Browser</a><a href="https://i2p.net/en/download" target="_blank">I2P</a><a href="https://www.zeronet.dev" target="_blank">ZeroNet</a><a href="https://freenetproject.org" target="_blank">Freenet</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-darkweb" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── IMAGES ─── -->
+                <div id="images" class="section"><div class="section-title">🖼️ Images & Docs</div><div class="section-sub">Analyze images, metadata, documents.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="images-count-display">18</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('images')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('images')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">📷</span><span class="card-title">Image Analysis</span></div><a href="https://exifdata.com" target="_blank">EXIF Viewer</a><a href="https://www.get-metadata.com" target="_blank">Get-Metadata</a><a href="https://www.imageidentify.com" target="_blank">ImageIdentify</a><a href="https://fotoforensics.com" target="_blank">FotoForensics</a><a href="https://www.forensically.net" target="_blank">Forensically</a><a href="https://www.ghiro.eu" target="_blank">Ghiro</a></div><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Reverse Image</span></div><a href="https://images.google.com" target="_blank">Google Images</a><a href="https://tineye.com" target="_blank">TinEye</a><a href="https://yandex.com/images" target="_blank">Yandex</a><a href="https://pimeyes.com" target="_blank">PimEyes</a><a href="https://smallseotools.com/reverse-image-search" target="_blank">SmallSEO</a></div><div class="card"><div class="card-header"><span class="card-icon">📄</span><span class="card-title">Documents</span></div><a href="https://www.ilovepdf.com/unlock_pdf" target="_blank">PDF Unlock</a><a href="https://smallpdf.com" target="_blank">SmallPDF</a><a href="https://tools.pdf24.org" target="_blank">PDF24</a><a href="https://pdfredact.com" target="_blank">Redact</a><a href="https://www.fileextension.info" target="_blank">File Ext</a></div><div class="card"><div class="card-header"><span class="card-icon">🎥</span><span class="card-title">Video</span></div><a href="https://invid-verify.appspot.com" target="_blank">InVID</a><a href="https://hugin.sourceforge.net" target="_blank">Hugin</a><a href="https://tubeoffline.com" target="_blank">TubeOffline</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-images" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── MAPS ─── -->
+                <div id="maps" class="section"><div class="section-title">🗺️ Maps & Location</div><div class="section-sub">Geolocation and satellite.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="maps-count-display">12</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('maps')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('maps')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🗺️</span><span class="card-title">Mapping</span></div><a href="https://maps.google.com" target="_blank">Google Maps</a><a href="https://www.openstreetmap.org" target="_blank">OpenStreetMap</a><a href="https://earth.google.com" target="_blank">Google Earth</a><a href="https://www.bing.com/maps" target="_blank">Bing Maps</a><a href="https://wikimapia.org" target="_blank">Wikimapia</a></div><div class="card"><div class="card-header"><span class="card-icon">📍</span><span class="card-title">Geolocation</span></div><a href="https://www.geoiptool.com" target="_blank">GeoIP Tool</a><a href="https://gpsjam.org" target="_blank">GPSJam</a><a href="https://github.com/Microsoft/USBuildingFootprints" target="_blank">Building Footprints</a></div><div class="card"><div class="card-header"><span class="card-icon">🛰️</span><span class="card-title">Satellite</span></div><a href="https://www.planet.com" target="_blank">Planet Labs</a><a href="https://www.sentinel-hub.com" target="_blank">Sentinel Hub</a><a href="https://apps.sentinel-hub.com/eo-browser" target="_blank">EO Browser</a><a href="https://zoom.earth" target="_blank">Zoom.Earth</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-maps" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── LEAKS ─── -->
+                <div id="leaks" class="section"><div class="section-title">💧 Leaks & Breaches</div><div class="section-sub">Search for exposed data.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="leaks-count-display">10</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('leaks')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('leaks')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">💧</span><span class="card-title">Breach Lookup</span></div><a href="https://haveibeenpwned.com" target="_blank">HIBP</a><a href="https://breachdirectory.org" target="_blank">BreachDirectory</a><a href="https://dehashed.com" target="_blank">DeHashed</a><a href="https://intelx.io" target="_blank">IntelX</a><a href="https://leakcheck.io" target="_blank">LeakCheck</a><a href="https://snusbase.com" target="_blank">Snusbase</a></div><div class="card"><div class="card-header"><span class="card-icon">🔧</span><span class="card-title">Scraping</span></div><a href="https://github.com/LeakIX/LeakScraper" target="_blank">LeakScraper</a><a href="https://github.com/woj-ciech/LeakLooker" target="_blank">LeakLooker</a><a href="https://publicwww.com" target="_blank">PublicWWW</a><a href="https://grep.app" target="_blank">Grep.app</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-leaks" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── PEOPLE ─── -->
+                <div id="people" class="section"><div class="section-title">🧑‍🤝‍🧑 People Search</div><div class="section-sub">Aggregators and background checks.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="people-count-display">22</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('people')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('people')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">👥</span><span class="card-title">People Search</span></div><a href="https://www.truepeoplesearch.com" target="_blank">TruePeople</a><a href="https://www.fastpeoplesearch.com" target="_blank">FastPeople</a><a href="https://radaris.com" target="_blank">Radaris</a><a href="https://www.spokeo.com" target="_blank">Spokeo</a><a href="https://www.whitepages.com" target="_blank">WhitePages</a><a href="https://thatsthem.com" target="_blank">ThatsThem</a></div><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Background</span></div><a href="https://www.truthfinder.com" target="_blank">TruthFinder</a><a href="https://intelius.com" target="_blank">Intelius</a><a href="https://www.advancedbackgroundchecks.com" target="_blank">AdvBackground</a><a href="https://www.cyberbackgroundchecks.com" target="_blank">CyberBackground</a><a href="https://www.peoplefinders.com" target="_blank">PeopleFinders</a></div><div class="card"><div class="card-header"><span class="card-icon">🌐</span><span class="card-title">Social Profiles</span></div><a href="https://pipl.com" target="_blank">Pipl</a><a href="https://www.peekyou.com" target="_blank">PeekYou</a><a href="https://www.yasni.com" target="_blank">Yasni</a><a href="https://webmii.com" target="_blank">WebMii</a><a href="https://clustrmaps.com" target="_blank">ClustrMaps</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-people" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── HACKING ─── -->
+                <div id="hacking" class="section"><div class="section-title">🛡️ Hacking & Cyber</div><div class="section-sub">Ethical hacking and cybersecurity.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="hacking-count-display">18</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('hacking')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('hacking')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🎓</span><span class="card-title">Learning</span></div><a href="https://tryhackme.com" target="_blank">TryHackMe</a><a href="https://www.hackthebox.com" target="_blank">Hack The Box</a><a href="https://www.coursera.org/learn/hacking" target="_blank">Coursera</a><a href="https://www.eccouncil.org" target="_blank">EC-Council</a><a href="https://www.offensive-security.com" target="_blank">Offensive Security</a></div><div class="card"><div class="card-header"><span class="card-icon">🛠️</span><span class="card-title">Pen Testing</span></div><a href="https://github.com/s0md3v/XSStrike" target="_blank">XSStrike</a><a href="https://github.com/sqlmapproject/sqlmap" target="_blank">SQLMap</a><a href="https://portswigger.net/burp" target="_blank">Burp Suite</a><a href="https://www.metasploit.com" target="_blank">Metasploit</a><a href="https://nmap.org" target="_blank">Nmap</a></div><div class="card"><div class="card-header"><span class="card-icon">🔐</span><span class="card-title">Password</span></div><a href="https://www.onlinehashcrack.com" target="_blank">Hash Crack</a><a href="https://crackstation.net" target="_blank">CrackStation</a><a href="https://hashes.com/en/decrypt/hash" target="_blank">Hashes.com</a><a href="https://md5decrypt.net" target="_blank">MD5 Decrypt</a></div><div class="card"><div class="card-header"><span class="card-icon">📡</span><span class="card-title">Wireless</span></div><a href="https://www.rtl-sdr.com" target="_blank">RTL-SDR</a><a href="https://gqrx.dk" target="_blank">GQRX</a><a href="https://www.wireshark.org" target="_blank">Wireshark</a></div><div class="card"><div class="card-header"><span class="card-icon">💻</span><span class="card-title">VMs</span></div><a href="https://www.kali.org" target="_blank">Kali</a><a href="https://linuxmint.com" target="_blank">Mint</a><a href="https://ubuntu.com" target="_blank">Ubuntu</a><a href="https://www.virtualbox.org" target="_blank">VirtualBox</a><a href="https://www.vmware.com" target="_blank">VMWare</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-hacking" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── COURT ─── -->
+                <div id="court" class="section"><div class="section-title">⚖️ Court & Gov</div><div class="section-sub">Public records and government data.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="court-count-display">12</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('court')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('court')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">⚖️</span><span class="card-title">Court Records</span></div><a href="https://www.courtlistener.com" target="_blank">CourtListener</a><a href="https://pcl.uscourts.gov" target="_blank">PACER</a><a href="https://www.justia.com" target="_blank">Justia</a><a href="https://scholar.google.com" target="_blank">Google Scholar</a><a href="https://casetext.com" target="_blank">Casetext</a></div><div class="card"><div class="card-header"><span class="card-icon">🏛️</span><span class="card-title">Government</span></div><a href="https://www.data.gov" target="_blank">Data.gov</a><a href="https://www.usa.gov" target="_blank">USA.gov</a><a href="https://catalog.data.gov" target="_blank">Data Catalog</a><a href="https://www.foia.gov" target="_blank">FOIA</a></div><div class="card"><div class="card-header"><span class="card-icon">📊</span><span class="card-title">Business</span></div><a href="https://opencorporates.com" target="_blank">OpenCorporates</a><a href="https://www.sec.gov/edgar" target="_blank">SEC EDGAR</a><a href="https://www.dnb.com" target="_blank">D&B</a><a href="https://www.bbb.org" target="_blank">BBB</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-court" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── TRANSLATION ─── -->
+                <div id="translation" class="section"><div class="section-title">🌍 Translation & Language</div><div class="section-sub">Translate, decode, and define.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="translation-count-display">14</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('translation')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('translation')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🌍</span><span class="card-title">Translation</span></div><a href="https://translate.google.com" target="_blank">Google Translate</a><a href="https://www.deepl.com/translator" target="_blank">DeepL</a><a href="https://www.bing.com/translator" target="_blank">Bing Translator</a><a href="https://translate.yandex.com" target="_blank">Yandex</a><a href="https://ethnologue.com" target="_blank">Ethnologue</a></div><div class="card"><div class="card-header"><span class="card-icon">🔡</span><span class="card-title">Decode</span></div><a href="https://www.cyrillicdecoder.com" target="_blank">Cyrillic</a><a href="https://www.base64decode.org" target="_blank">Base64</a><a href="https://www.dcode.fr" target="_blank">dCode</a><a href="https://emojidecode.com" target="_blank">Emoji</a></div><div class="card"><div class="card-header"><span class="card-icon">📖</span><span class="card-title">Dictionary/OCR</span></div><a href="https://www.urbandictionary.com" target="_blank">Urban</a><a href="https://newocr.com" target="_blank">NewOCR</a><a href="https://www.onlineocr.net" target="_blank">Online OCR</a><a href="https://knowyourmeme.com" target="_blank">Know Your Meme</a></div><div class="card"><div class="card-header"><span class="card-icon">🔗</span><span class="card-title">URL Shorteners</span></div><a href="https://bit.do" target="_blank">Bit.do</a><a href="https://bit.ly" target="_blank">Bit.ly</a><a href="https://checkshorturl.com" target="_blank">CheckShortURL</a><a href="https://www.grabify.link" target="_blank">Grabify</a><a href="https://unfurl.me" target="_blank">Unfurl</a><a href="https://unshorten.it" target="_blank">Unshorten</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-translation" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── PRIVACY ─── -->
+                <div id="privacy" class="section"><div class="section-title">🔐 Privacy Tools</div><div class="section-sub">Protect your identity.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="privacy-count-display">14</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('privacy')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('privacy')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🔒</span><span class="card-title">Anonymity</span></div><a href="https://www.torproject.org" target="_blank">Tor</a><a href="https://protonvpn.com" target="_blank">ProtonVPN</a><a href="https://proton.me" target="_blank">ProtonMail</a><a href="https://www.proxysnel.nl" target="_blank">ProxySnel</a><a href="https://browserleaks.com" target="_blank">BrowserLeaks</a></div><div class="card"><div class="card-header"><span class="card-icon">🛡️</span><span class="card-title">Security</span></div><a href="https://downforeveryoneorjustme.com" target="_blank">DownForEveryone</a><a href="https://ipleak.net" target="_blank">IPLeak</a><a href="https://www.ssllabs.com/ssltest" target="_blank">SSL Labs</a><a href="https://www.safeweb.norton.com" target="_blank">Safeweb</a><a href="https://www.sucuri.net" target="_blank">Sucuri</a></div><div class="card"><div class="card-header"><span class="card-icon">📜</span><span class="card-title">Policies</span></div><a href="https://tosdr.org" target="_blank">ToS;DR</a><a href="https://optout.aboutads.info" target="_blank">OptOut</a><a href="https://privacytools.io" target="_blank">PrivacyTools</a><a href="https://2fa.directory" target="_blank">2FA Directory</a></div><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">EXIF</span></div><a href="https://www.verexif.com" target="_blank">Verexif</a><a href="https://www.whatismybrowser.com" target="_blank">What's My Browser</a><a href="https://www.whatismyipaddress.com" target="_blank">What's My IP</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-privacy" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── AI ─── -->
+                <div id="ai" class="section"><div class="section-title">🤖 AI Tools</div><div class="section-sub">AI assistants and image tools.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="ai-count-display">8</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('ai')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('ai')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🤖</span><span class="card-title">Assistants</span></div><a href="https://www.anthropic.com/claude" target="_blank">Claude</a><a href="https://chat.openai.com" target="_blank">ChatGPT</a><a href="https://gemini.google.com" target="_blank">Gemini</a><a href="https://www.perplexity.ai" target="_blank">Perplexity</a><a href="https://cylect.io" target="_blank">Cylect.io</a></div><div class="card"><div class="card-header"><span class="card-icon">🖼️</span><span class="card-title">Image</span></div><a href="https://openai.com/dall-e-2" target="_blank">DALL-E</a><a href="https://www.midjourney.com" target="_blank">Midjourney</a><a href="https://pimeyes.com" target="_blank">PimEyes</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-ai" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── COURSES ─── -->
+                <div id="courses" class="section"><div class="section-title">📚 Courses</div><div class="section-sub">Learn OSINT and cybersecurity.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="courses-count-display">10</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('courses')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('courses')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🎓</span><span class="card-title">OSINT</span></div><a href="https://inteltechniques.com/courses.html" target="_blank">IntelTechniques</a><a href="https://www.sans.org/cyber-security-courses" target="_blank">SANS</a><a href="https://ctf.osint.industries" target="_blank">OSINT CTF</a><a href="https://www.coursera.org" target="_blank">Coursera</a><a href="https://coursestack.io" target="_blank">CourseStack</a></div><div class="card"><div class="card-header"><span class="card-icon">🔐</span><span class="card-title">Cyber</span></div><a href="https://www.eccouncil.org" target="_blank">EC-Council</a><a href="https://tryhackme.com" target="_blank">TryHackMe</a><a href="https://www.hackthebox.com" target="_blank">HTB</a><a href="https://www.offensive-security.com" target="_blank">OffSec</a></div><div class="card"><div class="card-header"><span class="card-icon">🕵️</span><span class="card-title">Forensics</span></div><a href="https://www.digital-methods.net" target="_blank">Digital Methods</a><a href="https://forensicswiki.xyz" target="_blank">Forensics Wiki</a><a href="https://www.bellingcat.com" target="_blank">Bellingcat</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-courses" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── TWITTER ─── -->
+                <div id="twitter" class="section"><div class="section-title">🐦 Twitter OSINT</div><div class="section-sub">Investigate Twitter/X accounts.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="twitter-count-display">22</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('twitter')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('twitter')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Account Analysis</span></div><a href="https://socialblade.com/twitter" target="_blank">Social Blade</a><a href="https://tweetbinder.com" target="_blank">TweetBinder</a><a href="https://www.allmytweets.net" target="_blank">AllMyTweets</a><a href="https://deadbird.net" target="_blank">Deadbird</a><a href="https://twitteraudit.com" target="_blank">Audit</a><a href="https://twittertrails.com" target="_blank">Trails</a></div><div class="card"><div class="card-header"><span class="card-icon">📍</span><span class="card-title">Geo</span></div><a href="https://twimap.com" target="_blank">TwiMap</a><a href="https://www.geotweet.io" target="_blank">GeoTweet</a><a href="https://onemilliontweetmap.com" target="_blank">OneMillionTweetMap</a></div><div class="card"><div class="card-header"><span class="card-icon">📊</span><span class="card-title">Analytics</span></div><a href="https://trends24.in" target="_blank">Trends24</a><a href="https://www.tweetanalyzer.io" target="_blank">TweetAnalyzer</a><a href="https://tweetbeaver.com" target="_blank">TweetBeaver</a><a href="https://socialbearing.com" target="_blank">SocialBearing</a><a href="https://www.tweetreach.com" target="_blank">TweetReach</a></div><div class="card"><div class="card-header"><span class="card-icon">🔗</span><span class="card-title">Connections</span></div><a href="https://mentionmapp.com" target="_blank">MentionMapp</a><a href="https://tweepsmap.com" target="_blank">TweepsMap</a><a href="https://followerwonk.com" target="_blank">Followerwonk</a><a href="https://tinfoleak.com" target="_blank">TinfoLeak</a></div><div class="card"><div class="card-header"><span class="card-icon">📥</span><span class="card-title">Download</span></div><a href="https://www.twittersave.com" target="_blank">Twitter Save</a><a href="https://fakers.statuspeople.com" target="_blank">Fakers</a><a href="https://www.twitonomy.com" target="_blank">Twitonomy</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-twitter" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── INSTAGRAM ─── -->
+                <div id="instagram" class="section"><div class="section-title">📸 Instagram OSINT</div><div class="section-sub">Investigate Instagram accounts.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="instagram-count-display">16</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('instagram')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('instagram')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">📸</span><span class="card-title">Profile</span></div><a href="https://www.instagram.com" target="_blank">Instagram</a><a href="https://gramspy.com" target="_blank">GramSpy</a><a href="https://instadp.site" target="_blank">InstaDp</a><a href="https://www.osintgram.com" target="_blank">OSINTgram</a><a href="https://filtergram.app" target="_blank">FilterGram</a></div><div class="card"><div class="card-header"><span class="card-icon">📥</span><span class="card-title">Download</span></div><a href="https://downloadgram.org" target="_blank">Downloadgram</a><a href="https://instaloader.github.io" target="_blank">Instaloader</a><a href="https://instasave.io" target="_blank">InstaSave</a><a href="https://saveinsta.app" target="_blank">SaveInsta</a><a href="https://izuum.com" target="_blank">Izuum</a><a href="https://saveg.ru" target="_blank">SaveIG</a></div><div class="card"><div class="card-header"><span class="card-icon">📊</span><span class="card-title">Analytics</span></div><a href="https://socialblade.com/instagram" target="_blank">Social Blade</a><a href="https://www.storiesig.com" target="_blank">StoriesIG</a><a href="https://instastalker.com" target="_blank">InstaStalker</a><a href="https://www.picodash.com" target="_blank">PicoDash</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-instagram" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── CRYPTO ─── -->
+                <div id="crypto" class="section"><div class="section-title">₿ Cryptocurrency OSINT</div><div class="section-sub">Blockchain and wallet tracking.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="crypto-count-display">12</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('crypto')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('crypto')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">₿</span><span class="card-title">Explorers</span></div><a href="https://blockchair.com" target="_blank">Blockchair</a><a href="https://etherscan.io" target="_blank">Etherscan</a><a href="https://www.blockchain.com/explorer" target="_blank">Blockchain.com</a><a href="https://btc.com" target="_blank">BTC.com</a><a href="https://www.oklink.com" target="_blank">OKLink</a></div><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Address Lookup</span></div><a href="https://bitcoinwhoswho.com" target="_blank">BitcoinWhosWho</a><a href="https://walletexplorer.com" target="_blank">WalletExplorer</a><a href="https://www.chainalysis.com" target="_blank">Chainalysis</a><a href="https://cryptoscamdb.org" target="_blank">CryptoScamDB</a></div><div class="card"><div class="card-header"><span class="card-icon">📊</span><span class="card-title">Analytics</span></div><a href="https://coinmarketcap.com" target="_blank">CoinMarketCap</a><a href="https://coingecko.com" target="_blank">CoinGecko</a><a href="https://glassnode.com" target="_blank">Glassnode</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-crypto" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── VEHICLE ─── -->
+                <div id="vehicle" class="section"><div class="section-title">🚗 Vehicle & Transport OSINT</div><div class="section-sub">Track vehicles, plates, flights, ships.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="vehicle-count-display">8</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('vehicle')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('vehicle')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🚗</span><span class="card-title">Pakistan Vehicles</span></div><a href="https://www.pakwheels.com" target="_blank">PakWheels</a><a href="https://www.olx.com.pk/cars" target="_blank">OLX Cars PK</a><a href="https://www.carfirst.com" target="_blank">CarFirst</a></div><div class="card"><div class="card-header"><span class="card-icon">🛫</span><span class="card-title">Flights</span></div><a href="https://www.flightradar24.com" target="_blank">FlightRadar24</a><a href="https://www.flightaware.com" target="_blank">FlightAware</a></div><div class="card"><div class="card-header"><span class="card-icon">🚢</span><span class="card-title">Ships</span></div><a href="https://www.marinetraffic.com" target="_blank">MarineTraffic</a><a href="https://www.vesselfinder.com" target="_blank">VesselFinder</a></div><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Global Plates</span></div><a href="https://www.platetovin.com" target="_blank">PlateToVIN</a><a href="https://www.carfax.com" target="_blank">CarFax</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-vehicle" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── IOT ─── -->
+                <div id="iot" class="section"><div class="section-title">📡 IoT & Smart Devices</div><div class="section-sub">Find exposed cameras, routers, and devices.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="iot-count-display">8</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('iot')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('iot')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Device Search</span></div><a href="https://www.shodan.io" target="_blank">Shodan</a><a href="https://censys.io" target="_blank">Censys</a><a href="https://www.zoomeye.org" target="_blank">ZoomEye</a><a href="https://fofa.info" target="_blank">FOFA</a></div><div class="card"><div class="card-header"><span class="card-icon">📷</span><span class="card-title">Cameras</span></div><a href="https://www.insecam.org" target="_blank">Insecam</a><a href="https://www.earthcam.com" target="_blank">EarthCam</a></div><div class="card"><div class="card-header"><span class="card-icon">🔐</span><span class="card-title">Security</span></div><a href="https://viz.greynoise.io" target="_blank">GreyNoise</a><a href="https://www.abuseipdb.com" target="_blank">AbuseIPDB</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-iot" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── ACADEMIC ─── -->
+                <div id="academic" class="section"><div class="section-title">📚 Academic & Research OSINT</div><div class="section-sub">Search papers, theses, and research.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="academic-count-display">8</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('academic')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('academic')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">📖</span><span class="card-title">Scholarly</span></div><a href="https://scholar.google.com" target="_blank">Google Scholar</a><a href="https://pubmed.ncbi.nlm.nih.gov" target="_blank">PubMed</a><a href="https://arxiv.org" target="_blank">arXiv</a><a href="https://www.jstor.org" target="_blank">JSTOR</a></div><div class="card"><div class="card-header"><span class="card-icon">🔗</span><span class="card-title">Research Networks</span></div><a href="https://www.researchgate.net" target="_blank">ResearchGate</a><a href="https://www.academia.edu" target="_blank">Academia.edu</a></div><div class="card"><div class="card-header"><span class="card-icon">📊</span><span class="card-title">Data/Stats</span></div><a href="https://www.worldbank.org/en/research" target="_blank">World Bank Research</a><a href="https://data.un.org" target="_blank">UN Data</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-academic" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── CODELEAKS ─── -->
+                <div id="codeleaks" class="section"><div class="section-title">💻 Code & Repo Leaks</div><div class="section-sub">Search public repositories and code.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="codeleaks-count-display">8</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('codeleaks')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('codeleaks')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🔎</span><span class="card-title">Code Search</span></div><a href="https://grep.app" target="_blank">Grep.app</a><a href="https://sourcegraph.com" target="_blank">Sourcegraph</a><a href="https://publicwww.com" target="_blank">PublicWWW</a><a href="https://github.com/search" target="_blank">GitHub Advanced</a></div><div class="card"><div class="card-header"><span class="card-icon">💾</span><span class="card-title">Repo Analysis</span></div><a href="https://www.codetriage.com" target="_blank">CodeTriage</a><a href="https://www.openhub.net" target="_blank">OpenHub</a></div><div class="card"><div class="card-header"><span class="card-icon">🔐</span><span class="card-title">Secrets / Leaks</span></div><a href="https://trufflesecurity.com" target="_blank">TruffleHog</a><a href="https://www.gitguardian.com" target="_blank">GitGuardian</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-codeleaks" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── STREAMING ─── -->
+                <div id="streaming" class="section"><div class="section-title">🎥 Streaming & Content OSINT</div><div class="section-sub">Track creators across platforms.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="streaming-count-display">8</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('streaming')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('streaming')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🎮</span><span class="card-title">Gaming / Live</span></div><a href="https://www.twitch.tv" target="_blank">Twitch</a><a href="https://rumble.com" target="_blank">Rumble</a><a href="https://www.dailymotion.com" target="_blank">DailyMotion</a></div><div class="card"><div class="card-header"><span class="card-icon">🎬</span><span class="card-title">Video</span></div><a href="https://vimeo.com" target="_blank">Vimeo</a><a href="https://www.tiktok.com" target="_blank">TikTok</a></div><div class="card"><div class="card-header"><span class="card-icon">📡</span><span class="card-title">Live TV / Radio</span></div><a href="https://www.radio.net" target="_blank">Radio.net</a><a href="https://www.lyngsat.com" target="_blank">LyngSat</a></div><div class="card"><div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Creator Search</span></div><a href="https://socialblade.com" target="_blank">Social Blade</a><a href="https://www.vidstatsx.com" target="_blank">VidStatsX</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-streaming" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── FINTECH ─── -->
+                <div id="fintech" class="section"><div class="section-title">🏦 Fintech & Banking — Pakistan</div><div class="section-sub">Local financial services, directories, and compliance.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="fintech-count-display">8</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('fintech')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('fintech')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">🏦</span><span class="card-title">Regulators</span></div><a href="https://www.sbp.org.pk" target="_blank">State Bank of Pakistan</a><a href="https://www.secp.gov.pk" target="_blank">SECP</a></div><div class="card"><div class="card-header"><span class="card-icon">📱</span><span class="card-title">Mobile Wallets</span></div><a href="https://www.easypaisa.com.pk" target="_blank">EasyPaisa</a><a href="https://www.jazzcash.com.pk" target="_blank">JazzCash</a></div><div class="card"><div class="card-header"><span class="card-icon">🏧</span><span class="card-title">Banks</span></div><a href="https://www.hbl.com" target="_blank">HBL</a><a href="https://www.mcb.com.pk" target="_blank">MCB</a><a href="https://www.ubl.com.pk" target="_blank">UBL</a></div><div class="card"><div class="card-header"><span class="card-icon">📊</span><span class="card-title">Compliance</span></div><a href="https://www.fbr.gov.pk" target="_blank">FBR</a><a href="https://www.nadra.gov.pk" target="_blank">NADRA (KYC)</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-fintech" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── MISC ─── -->
+                <div id="misc" class="section"><div class="section-title">🔧 Misc Tools</div><div class="section-sub">Everything else – verification, emulators, etc.</div><div class="section-actions"><div class="badge-tools">🔗 <span id="misc-count-display">24</span> tools</div><button class="btn btn-green" onclick="openAllSectionLinks('misc')">⚡ Open All</button><button class="btn btn-outline" onclick="copyAllLinks('misc')">📋 Copy URLs</button><select class="delay-select"><option value="0">⚡ Instant</option><option value="500">⏱️ 500ms</option><option value="1000">⏱️ 1s</option></select></div><div class="card-grid"><div class="card"><div class="card-header"><span class="card-icon">✅</span><span class="card-title">Verification</span></div><a href="https://www.fakespot.com" target="_blank">FakeSpot</a><a href="https://en.wikipedia.org/wiki/Special:RecentChanges" target="_blank">Wiki Edits</a><a href="https://www.botsentinel.com" target="_blank">Bot Sentinel</a><a href="https://www.politifact.com" target="_blank">PolitiFact</a><a href="https://www.snopes.com" target="_blank">Snopes</a></div><div class="card"><div class="card-header"><span class="card-icon">🔗</span><span class="card-title">URL Tools</span></div><a href="https://checkshorturl.com" target="_blank">CheckShortURL</a><a href="https://unshorten.me" target="_blank">Unshorten.me</a><a href="https://unfurl.me" target="_blank">Unfurl</a><a href="https://unshorten.link" target="_blank">Unshorten.link</a></div><div class="card"><div class="card-header"><span class="card-icon">📱</span><span class="card-title">Emulators</span></div><a href="https://www.bluestacks.com" target="_blank">BlueStacks</a><a href="https://www.genymotion.com" target="_blank">Genymotion</a><a href="https://nox.com" target="_blank">Nox</a></div><div class="card"><div class="card-header"><span class="card-icon">🐈</span><span class="card-title">GitHub</span></div><a href="https://github.com" target="_blank">GitHub</a><a href="https://grep.app" target="_blank">Grep.app</a><a href="https://sourcegraph.com" target="_blank">Sourcegraph</a></div><div class="card"><div class="card-header"><span class="card-icon">📊</span><span class="card-title">Data/Campaign</span></div><a href="https://www.fec.gov/data" target="_blank">FEC</a><a href="https://www.opensecrets.org" target="_blank">OpenSecrets</a><a href="https://littlesis.org" target="_blank">LittleSis</a><a href="https://www.followthemoney.org" target="_blank">FollowTheMoney</a></div><div class="card"><div class="card-header"><span class="card-icon">🗑️</span><span class="card-title">Abuse</span></div><a href="https://www.cyberbullying.org/report" target="_blank">Report</a><a href="https://www.gethuman.com" target="_blank">GetHuman</a><a href="https://www.takedown.com" target="_blank">TakeDown</a></div></div><div class="notes-panel"><label style="font-size:12px;color:var(--muted);font-weight:600">📝 Notes (saved automatically)</label><textarea id="note-misc" placeholder="Add investigation notes for this category..."></textarea></div></div>
+
+                <!-- ─── ABOUT ─── -->
+                <div id="about" class="section">
+                    <div class="welcome-banner"><div class="welcome-title">ℹ️ About <span>this Dashboard</span></div><div class="welcome-sub">Built by <strong style="color:var(--accent)">Wasif Ali</strong> – Advanced OSINT workstation with <strong>Hidden Data Discovery</strong>, case management, custom tools, delayed opening, copy URLs, notes, and analytics. Fully offline, all data stays in your browser.</div></div>
+                    <div class="card-grid">
+                        <div class="card"><div class="card-header"><span class="card-icon">🕵️</span><span class="card-title">Hidden Data Discovery</span></div><a href="#" onclick="navTo('hidden')">Google Dorks Builder</a><a href="#" onclick="navTo('hidden')">Wayback Machine Explorer</a><a href="#" onclick="navTo('hidden')">Deep Search Engine</a><a href="#" onclick="navTo('hidden')">Metadata & EXIF Tools</a></div>
+                        <div class="card"><div class="card-header"><span class="card-icon">📁</span><span class="card-title">Case Folders</span></div><a href="#" onclick="openCaseManager()">Save any collection of URLs as a Case</a><a href="#" onclick="openCaseManager()">Re-open entire case with one click</a></div>
+                        <div class="card"><div class="card-header"><span class="card-icon">✏️</span><span class="card-title">Custom Tools</span></div><a href="#" onclick="openAddTool()">Add your own tools to any category</a><a href="#" onclick="openAddTool()">Stored permanently in your browser</a></div>
+                        <div class="card"><div class="card-header"><span class="card-icon">⏱️</span><span class="card-title">Delayed Open</span></div><a href="#">Choose 0ms, 500ms, or 1s between tabs</a><a href="#">Prevents browser freezes & bot flags</a></div>
+                        <div class="card"><div class="card-header"><span class="card-icon">⚠️</span><span class="card-title">Disclaimer</span></div><a href="#">For legal and ethical use only</a><a href="#">Respect all privacy and local laws</a></div>
+                    </div>
+                </div>
+
+            </div><!-- /content -->
+        </div><!-- /main -->
+    </div><!-- /app -->
+
+    <!-- ─── MODALS ────────────────────────────────────────── -->
+    <!-- ADD TOOL -->
+    <div class="modal-overlay" id="add-tool-modal">
+        <div class="modal">
+            <h3>✏️ Add Custom Tool</h3>
+            <label>Tool Name</label><input id="custom-name" placeholder="e.g. My Tool"/>
+            <label>URL</label><input id="custom-url" placeholder="https://example.com"/>
+            <label>Category</label>
+            <select id="custom-category">
+                <option value="hidden">🕵️ Hidden Data</option>
+                <option value="pakistan">Pakistan OSINT</option><option value="name">Name Search</option><option value="email">Email Tools</option><option value="username">Username</option><option value="social">Social Media</option><option value="frameworks">Frameworks</option><option value="search">Search Engines</option><option value="phone">Phone/Telecom</option><option value="domain">Domain/IP</option><option value="darkweb">Dark Web</option><option value="images">Images/Docs</option><option value="maps">Maps/Location</option><option value="leaks">Leaks/Breaches</option><option value="people">People Search</option><option value="hacking">Hacking/Cyber</option><option value="court">Court/Gov</option><option value="translation">Translation</option><option value="privacy">Privacy Tools</option><option value="ai">AI Tools</option><option value="courses">Courses</option><option value="twitter">Twitter OSINT</option><option value="instagram">Instagram OSINT</option><option value="crypto">Cryptocurrency</option><option value="vehicle">Vehicle/Transport</option><option value="iot">IoT/Smart Devices</option><option value="academic">Academic/Research</option><option value="codeleaks">Code/Repo Leaks</option><option value="streaming">Streaming/Content</option><option value="fintech">Fintech/Banking PK</option><option value="misc">Misc Tools</option>
+            </select>
+            <div class="btn-group"><button class="btn btn-primary" onclick="addCustomTool()">➕ Add</button><button class="btn" onclick="closeModal('add-tool-modal')">Cancel</button></div>
+        </div>
+    </div>
+
+    <!-- CASE MANAGER -->
+    <div class="modal-overlay" id="case-modal">
+        <div class="modal">
+            <h3>📁 Case Folders</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Save the URLs from any section as a case. Re-open them later with one click.</p>
+            <label>Case Name</label><input id="case-name" placeholder="e.g. Project X"/>
+            <div style="display:flex;gap:8px;margin:12px 0">
+                <button class="btn btn-primary" onclick="saveCurrentCase()">💾 Save Current Section</button>
+                <button class="btn btn-outline" onclick="saveCustomCase()">📋 Paste URLs Manually</button>
+            </div>
+            <div id="case-list" style="margin-top:12px"></div>
+            <div class="btn-group"><button class="btn" onclick="closeModal('case-modal')">Close</button></div>
+        </div>
+    </div>
+
+    <!-- ─── TOAST ──────────────────────────────────────────── -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ════════════════ SCRIPT ════════════════ -->
+    <script>
+        // ─── CONFIG ──────────────────────────────────────────────
+        const sections = {
+            home: 'Home',
+            hidden: 'Hidden Data',
+            pakistan: 'Pakistan OSINT',
+            name: 'Name Search',
+            email: 'Email Tools',
+            username: 'Username',
+            social: 'Social Media',
+            frameworks: 'Frameworks',
+            search: 'Search Engines',
+            phone: 'Phone / Telecom',
+            domain: 'Domain & IP',
+            darkweb: 'Dark Web',
+            images: 'Images & Docs',
+            maps: 'Maps & Location',
+            leaks: 'Leaks & Breaches',
+            people: 'People Search',
+            hacking: 'Hacking & Cyber',
+            court: 'Court & Gov Records',
+            translation: 'Translation',
+            privacy: 'Privacy Tools',
+            ai: 'AI Tools',
+            courses: 'Courses',
+            twitter: 'Twitter OSINT',
+            instagram: 'Instagram OSINT',
+            crypto: 'Cryptocurrency',
+            vehicle: 'Vehicle/Transport',
+            iot: 'IoT/Smart Devices',
+            academic: 'Academic/Research',
+            codeleaks: 'Code/Repo Leaks',
+            streaming: 'Streaming/Content',
+            fintech: 'Fintech/Banking PK',
+            misc: 'Misc Tools',
+            about: 'About'
+        };
+
+        let _searchResults = [];
+
+        // ─── THEME ──────────────────────────────────────────────
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            localStorage.setItem('osint-theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+            showToast('Theme toggled');
+        }
+        if (localStorage.getItem('osint-theme') === 'light') document.body.classList.add('light-mode');
+
+        // ─── FOCUS ──────────────────────────────────────────────
+        function toggleFocus() {
+            document.body.classList.toggle('focus-mode');
+            showToast(document.body.classList.contains('focus-mode') ? '🎯 Focus mode ON' : '🎯 Focus mode OFF');
+        }
+
+        // ─── NAVIGATION ─────────────────────────────────────────
+        function showSection(id, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const sec = document.getElementById(id);
+            if (sec) sec.classList.add('active');
+            if (el) el.classList.add('active');
+            document.getElementById('section-title-header').textContent = sections[id] || id;
+            clearSearch();
+            closeSidebar();
+            loadNote(id);
+            // Render custom tools for this section
+            renderCustomTools(id);
+            // Render dorks if hidden section
+            if (id === 'hidden') renderDorks('all');
+        }
+
+        function navTo(id) {
+            const el = document.querySelector(`.nav-item[onclick*="'${id}'"]`);
+            showSection(id, el);
+        }
+
+        // ─── SIDEBAR ────────────────────────────────────────────
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('backdrop').classList.toggle('active');
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('backdrop').classList.remove('active');
+        }
+        if (window.innerWidth <= 768) document.querySelector('.hamburger').style.display = 'block';
+
+        // ─── TOAST ──────────────────────────────────────────────
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(t._timer);
+            t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        // ─── FAVORITES ──────────────────────────────────────────
+        function getFavs() { return JSON.parse(localStorage.getItem('osint-favs') || '[]'); }
+
+        function saveFavs(favs) { localStorage.setItem('osint-favs', JSON.stringify(favs)); }
+
+        function toggleFav(linkEl, name) {
+            let favs = getFavs();
+            const idx = favs.indexOf(name);
+            if (idx > -1) { favs.splice(idx, 1);
+                linkEl.classList.remove('active');
+                showToast('Removed from favorites'); } else { favs.push(name);
+                linkEl.classList.add('active');
+                showToast('⭐ Added to favorites'); }
+            saveFavs(favs);
+            updateFavCount();
+        }
+
+        function updateFavCount() {
+            document.getElementById('fav-count-stat').textContent = getFavs().length;
+        }
+        document.querySelectorAll('.card a[href^="http"], .tool-link[href^="http"]').forEach(a => {
+            if (a.href && !a.href.includes('#')) {
+                const name = a.textContent.trim();
+                const star = document.createElement('span');
+                star.className = 'fav-star';
+                star.textContent = '★';
+                star.title = 'Favorite';
+                star.onclick = (e) => { e.preventDefault();
+                    e.stopPropagation();
+                    toggleFav(star, name); };
+                if (getFavs().includes(name)) star.classList.add('active');
+                a.appendChild(star);
+                a.addEventListener('click', () => trackClick(name, a.closest('.section')?.id || 'unknown'));
+            }
+        });
+        updateFavCount();
+
+        // ─── ANALYTICS ──────────────────────────────────────────
+        function trackClick(tool, category) {
+            let data = JSON.parse(localStorage.getItem('osint-analytics') || '{}');
+            if (!data[tool]) data[tool] = { count: 0, category: category };
+            data[tool].count = (data[tool].count || 0) + 1;
+            localStorage.setItem('osint-analytics', JSON.stringify(data));
+            renderTopTools();
+        }
+
+        function renderTopTools() {
+            const data = JSON.parse(localStorage.getItem('osint-analytics') || '{}');
+            const sorted = Object.entries(data).sort((a, b) => b[1].count - a[1].count).slice(0, 10);
+            const container = document.getElementById('top-tools-list');
+            if (!container) return;
+            if (sorted.length === 0) { container.innerHTML =
+                    '<span style="color:var(--muted);font-size:13px">Start clicking tools to build your top 10 list.</span>'; return; }
+            container.innerHTML = sorted.map(([name, info]) =>
+                `<span class="top-tool-tag">${name} <span class="count">${info.count}</span></span>`
+            ).join('');
+        }
+        renderTopTools();
+
+        // ─── OPEN ALL WITH DELAY ────────────────────────────────
+        function openAllSectionLinks(sectionId) {
+            const sec = document.getElementById(sectionId);
+            if (!sec) return;
+            const links = sec.querySelectorAll('a[href^="http"]');
+            const urls = [];
+            links.forEach(a => { if (a.href && !a.href.includes('#')) urls.push(a.href); });
+            if (urls.length === 0) return showToast('No links to open');
+            const delay = parseInt(document.querySelector('#hidden .delay-select')?.value) || 0;
+            openUrlsWithDelay(urls, delay);
+        }
+
+        function openUrlsWithDelay(urls, delay) {
+            let idx = 0;
+
+            function openNext() {
+                if (idx >= urls.length) { showToast(`✅ Opened ${urls.length} tabs`); return; }
+                window.open(urls[idx], '_blank');
+                idx++;
+                if (idx < urls.length) setTimeout(openNext, delay);
+            }
+            openNext();
+        }
+
+        function openAllSearchResults() {
+            if (_searchResults.length === 0) return;
+            const delay = parseInt(document.querySelector('#hidden .delay-select')?.value) || 0;
+            openUrlsWithDelay(_searchResults, delay);
+        }
+
+        // ─── COPY ALL URLs ──────────────────────────────────────
+        function copyAllLinks(sectionId) {
+            const sec = document.getElementById(sectionId);
+            if (!sec) return;
+            const links = sec.querySelectorAll('a[href^="http"]');
+            const urls = [];
+            links.forEach(a => { if (a.href && !a.href.includes('#')) urls.push(a.href); });
+            if (urls.length === 0) return showToast('No links to copy');
+            navigator.clipboard.writeText(urls.join('\n')).then(() => {
+                showToast(`📋 Copied ${urls.length} URLs to clipboard`);
+            }).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = urls.join('\n');
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast(`📋 Copied ${urls.length} URLs`);
+            });
+        }
+
+        // ─── CASE MANAGER ───────────────────────────────────────
+        function getCases() { return JSON.parse(localStorage.getItem('osint-cases') || '{}'); }
+
+        function saveCases(cases) { localStorage.setItem('osint-cases', JSON.stringify(cases));
+            updateCaseCount(); }
+
+        function updateCaseCount() { document.getElementById('case-count-stat').textContent = Object.keys(getCases()).length; }
+
+        function openCaseManager() {
+            document.getElementById('case-modal').classList.add('active');
+            renderCaseList();
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function saveCurrentCase() {
+            const name = document.getElementById('case-name').value.trim();
+            if (!name) return showToast('Enter a case name');
+            const active = document.querySelector('.section.active');
+            if (!active) return showToast('No active section');
+            const links = active.querySelectorAll('a[href^="http"]');
+            const urls = [];
+            links.forEach(a => { if (a.href && !a.href.includes('#')) urls.push(a.href); });
+            if (urls.length === 0) return showToast('No links in this section');
+            const cases = getCases();
+            cases[name] = urls;
+            saveCases(cases);
+            showToast(`📁 Case "${name}" saved with ${urls.length} URLs`);
+            document.getElementById('case-name').value = '';
+            renderCaseList();
+        }
+
+        function saveCustomCase() {
+            const name = document.getElementById('case-name').value.trim();
+            if (!name) return showToast('Enter a case name');
+            const input = prompt('Paste your URLs, one per line:');
+            if (!input) return;
+            const urls = input.split('\n').map(s => s.trim()).filter(s => s.startsWith('http'));
+            if (urls.length === 0) return showToast('No valid URLs');
+            const cases = getCases();
+            cases[name] = urls;
+            saveCases(cases);
+            showToast(`📁 Case "${name}" saved with ${urls.length} URLs`);
+            document.getElementById('case-name').value = '';
+            renderCaseList();
+        }
+
+        function renderCaseList() {
+            const container = document.getElementById('case-list');
+            const cases = getCases();
+            const keys = Object.keys(cases);
+            if (keys.length === 0) { container.innerHTML = '<span style="color:var(--muted)">No cases saved yet.</span>'; return; }
+            container.innerHTML = keys.map(name => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--card-border)">
+              <span style="font-size:13px;color:var(--text)">📁 ${name} <span style="color:var(--muted);font-size:11px">(${cases[name].length} URLs)</span></span>
+              <div>
+                <button class="btn btn-primary" style="padding:2px 10px;font-size:11px" onclick="openCase('${name}')">Open</button>
+                <button class="btn" style="padding:2px 10px;font-size:11px;border-color:var(--red);color:var(--red)" onclick="deleteCase('${name}')">✕</button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        function openCase(name) {
+            const cases = getCases();
+            const urls = cases[name];
+            if (!urls || urls.length === 0) return showToast('Case is empty');
+            const delay = parseInt(document.querySelector('#hidden .delay-select')?.value) || 0;
+            openUrlsWithDelay(urls, delay);
+        }
+
+        function deleteCase(name) {
+            if (!confirm(`Delete case "${name}"?`)) return;
+            const cases = getCases();
+            delete cases[name];
+            saveCases(cases);
+            renderCaseList();
+            showToast(`🗑️ Case "${name}" deleted`);
+        }
+        updateCaseCount();
+
+        // ─── ADD CUSTOM TOOL ────────────────────────────────────
+        function openAddTool() { document.getElementById('add-tool-modal').classList.add('active'); }
+
+        function addCustomTool() {
+            const name = document.getElementById('custom-name').value.trim();
+            const url = document.getElementById('custom-url').value.trim();
+            const cat = document.getElementById('custom-category').value;
+            if (!name || !url) return showToast('Please fill in name and URL');
+            if (!url.startsWith('http')) return showToast('URL must start with http');
+            let custom = JSON.parse(localStorage.getItem('osint-custom-tools') || '{}');
+            if (!custom[cat]) custom[cat] = [];
+            custom[cat].push({ name, url });
+            localStorage.setItem('osint-custom-tools', JSON.stringify(custom));
+            showToast(`✅ "${name}" added to ${cat}`);
+            document.getElementById('custom-name').value = '';
+            document.getElementById('custom-url').value = '';
+            closeModal('add-tool-modal');
+            renderCustomTools(cat);
+        }
+
+        function renderCustomTools(category) {
+            const sec = document.getElementById(category);
+            if (!sec) return;
+            const custom = JSON.parse(localStorage.getItem('osint-custom-tools') || '{}');
+            const tools = custom[category] || [];
+            if (tools.length === 0) {
+                const old = sec.querySelector('.custom-grid');
+                if (old) old.remove();
+                return;
+            }
+            let grid = sec.querySelector('.custom-grid');
+            if (!grid) {
+                grid = document.createElement('div');
+                grid.className = 'card-grid custom-grid';
+                const notes = sec.querySelector('.notes-panel');
+                if (notes) sec.insertBefore(grid, notes);
+                else sec.appendChild(grid);
+            }
+            grid.innerHTML = tools.map(t => `
+            <div class="card">
+              <div class="card-header"><span class="card-icon">✏️</span><span class="card-title">Custom</span></div>
+              <a href="${t.url}" target="_blank">${t.name} <span class="custom-tool-badge">custom</span></a>
+            </div>
+          `).join('');
+        }
+
+        // Observe section changes for custom tools
+        document.querySelectorAll('.section').forEach(sec => {
+            const observer = new MutationObserver(() => {
+                if (sec.classList.contains('active')) renderCustomTools(sec.id);
+            });
+            observer.observe(sec, { attributes: true, attributeFilter: ['class'] });
+        });
+
+        // ─── NOTES ──────────────────────────────────────────────
+        function loadNote(category) {
+            const notes = JSON.parse(localStorage.getItem('osint-notes') || '{}');
+            const ta = document.getElementById(`note-${category}`);
+            if (ta) ta.value = notes[category] || '';
+        }
+
+        function saveNote(category, text) {
+            const notes = JSON.parse(localStorage.getItem('osint-notes') || '{}');
+            notes[category] = text;
+            localStorage.setItem('osint-notes', JSON.stringify(notes));
+        }
+        document.querySelectorAll('.notes-panel textarea').forEach(ta => {
+            const id = ta.id;
+            if (!id) return;
+            const cat = id.replace('note-', '');
+            ta.addEventListener('input', () => saveNote(cat, ta.value));
+        });
+
+        // ─── NAME SEARCH ────────────────────────────────────────
+        const nameHistory = JSON.parse(localStorage.getItem('osint-name-history') || '[]');
+
+        function saveNameHistory(first, last) {
+            const entry = first + ' ' + last;
+            if (!nameHistory.includes(entry)) nameHistory.unshift(entry);
+            if (nameHistory.length > 10) nameHistory.pop();
+            localStorage.setItem('osint-name-history', JSON.stringify(nameHistory));
+            renderNameHistory();
+        }
+
+        function renderNameHistory() {
+            const container = document.getElementById('name-recent');
+            if (!container) return;
+            if (nameHistory.length === 0) { container.innerHTML = ''; return; }
+            container.innerHTML = nameHistory.map(n =>
+                `<span class="recent-tag" onclick="applyName('${n}')">${n}</span>`
+            ).join('');
+        }
+
+        function applyName(full) {
+            const parts = full.split(' ');
+            if (parts.length >= 2) {
+                document.getElementById('ns-first').value = parts[0];
+                document.getElementById('ns-last').value = parts.slice(1).join(' ');
+                populateName();
+            }
+        }
+
+        function clearRecentNames() {
+            nameHistory.length = 0;
+            localStorage.setItem('osint-name-history', JSON.stringify(nameHistory));
+            renderNameHistory();
+            showToast('🗑️ History cleared');
+        }
+
+        function populateName() {
+            const fn = document.getElementById('ns-first').value.trim();
+            const ln = document.getElementById('ns-last').value.trim();
+            if (!fn || !ln) { showToast('⚠️ Enter both first and last'); return; }
+            const full = fn + ' ' + ln;
+            saveNameHistory(fn, ln);
+            document.querySelectorAll('.ns-full').forEach(td => td.textContent = full);
+            document.querySelectorAll('.ns-ln').forEach(td => td.textContent = ln);
+            document.querySelectorAll('#name-tbody a').forEach(a => {
+                let href = a.href;
+                href = href.replace(/John(\+| )Doe/gi, fn.toLowerCase() + '+' + ln.toLowerCase())
+                    .replace(/John-Doe/gi, fn.toLowerCase() + '-' + ln.toLowerCase())
+                    .replace(/John\/Doe/gi, fn.toLowerCase() + '/' + ln.toLowerCase())
+                    .replace(/first=John&last=Doe/gi, 'first=' + fn + '&last=' + ln)
+                    .replace(/firstName=John&lastName=Doe/gi, 'firstName=' + fn + '&lastName=' + ln);
+                a.href = href;
+            });
+            showToast(`📝 Populated ${document.querySelectorAll('#name-tbody tr').length} tools`);
+        }
+
+        function submitNameAll() {
+            const links = document.querySelectorAll('#name-tbody a.tool-link');
+            const urls = [];
+            links.forEach(a => { if (a.href && a.href != '#') urls.push(a.href); });
+            if (urls.length === 0) return showToast('No links');
+            const delay = parseInt(document.querySelector('#name .delay-select')?.value) || 0;
+            openUrlsWithDelay(urls, delay);
+        }
+        renderNameHistory();
+
+        // ─── SAVED SEARCHES ─────────────────────────────────────
+        function getSavedSearches() { return JSON.parse(localStorage.getItem('osint-saved-searches') || '[]'); }
+
+        function saveSearchToStorage(searches) { localStorage.setItem('osint-saved-searches', JSON.stringify(searches)); }
+
+        function saveCurrentSearch() {
+            const fn = document.getElementById('ns-first').value.trim();
+            const ln = document.getElementById('ns-last').value.trim();
+            if (!fn || !ln) return showToast('Enter first and last name');
+            const label = prompt('Label for this search (e.g. "Client A"):', fn + ' ' + ln);
+            if (!label) return;
+            const searches = getSavedSearches();
+            if (searches.find(s => s.label === label)) return showToast('Label already exists');
+            searches.push({ label, first: fn, last: ln });
+            saveSearchToStorage(searches);
+            renderSavedSearches();
+            showToast(`💾 Saved search "${label}"`);
+        }
+
+        function applySavedSearch(value) {
+            if (!value) return;
+            const searches = getSavedSearches();
+            const found = searches.find(s => s.label === value);
+            if (found) {
+                document.getElementById('ns-first').value = found.first;
+                document.getElementById('ns-last').value = found.last;
+                populateName();
+                document.getElementById('saved-searches-select').value = '';
+            }
+        }
+
+        function renderSavedSearches() {
+            const sel = document.getElementById('saved-searches-select');
+            if (!sel) return;
+            const searches = getSavedSearches();
+            sel.innerHTML = '<option value="">🔖 Saved Searches</option>' +
+                searches.map(s => `<option value="${s.label}">${s.label}</option>`).join('');
+        }
+        renderSavedSearches();
+
+        // ─── EMAIL ──────────────────────────────────────────────
+        function emailGo() { const e = document.getElementById('email-in').value.trim(); if (e) window.open(
+                'https://epieos.com/?q=' + encodeURIComponent(e), '_blank'); else showToast('⚠️ Enter an email'); }
+
+        function emailHIBP() { const e = document.getElementById('email-in').value.trim(); if (e) window.open(
+                'https://haveibeenpwned.com/account/' + encodeURIComponent(e), '_blank'); else showToast('⚠️ Enter an email'); }
+
+        function emailHunter() { const e = document.getElementById('email-in').value.trim(); if (e) window.open(
+                'https://hunter.io/email-verifier/' + encodeURIComponent(e), '_blank'); else showToast('⚠️ Enter an email'); }
+
+        // ─── USERNAME ───────────────────────────────────────────
+        function unameGo() { const u = document.getElementById('uname-in').value.trim(); if (u) window.open(
+                'https://whatsmyname.app/?q=' + encodeURIComponent(u), '_blank'); else showToast('⚠️ Enter username'); }
+
+        function unameSherlock() { const u = document.getElementById('uname-in').value.trim(); if (u) window.open(
+                'https://sherlock-project.github.io/?q=' + encodeURIComponent(u), '_blank'); else showToast(
+                '⚠️ Enter username'); }
+
+        // ─── PHONE ──────────────────────────────────────────────
+        function phoneGo() { const p = document.getElementById('phone-in').value.trim(); if (p) window.open(
+                'https://www.numlookup.com/?number=' + encodeURIComponent(p), '_blank'); else showToast('⚠️ Enter phone'); }
+
+        // ─── DOMAIN ─────────────────────────────────────────────
+        function domainGo() { const d = document.getElementById('domain-in').value.trim(); if (d) window.open(
+                'https://www.shodan.io/search?query=' + encodeURIComponent(d), '_blank'); else showToast('⚠️ Enter domain'); }
+
+        function domainVT() { const d = document.getElementById('domain-in').value.trim(); if (d) window.open(
+                'https://www.virustotal.com/gui/search/' + encodeURIComponent(d), '_blank'); else showToast(
+                '⚠️ Enter domain'); }
+
+        // ─── HIDDEN DATA: DORKS ─────────────────────────────────
+        const dorkCategories = {
+            files: [
+                { label: 'PDF', dork: 'filetype:pdf' },
+                { label: 'XLS', dork: 'filetype:xls' },
+                { label: 'DOC', dork: 'filetype:doc' },
+                { label: 'PPT', dork: 'filetype:ppt' },
+                { label: 'CSV', dork: 'filetype:csv' },
+                { label: 'SQL', dork: 'filetype:sql' },
+                { label: 'JSON', dork: 'filetype:json' },
+                { label: 'XML', dork: 'filetype:xml' },
+                { label: 'TXT', dork: 'filetype:txt' },
+                { label: 'LOG', dork: 'filetype:log' },
+            ],
+            dirs: [
+                { label: 'Index of', dork: 'intitle:index.of' },
+                { label: 'Parent Directory', dork: 'intitle:parent.directory' },
+                { label: 'Listing', dork: 'intitle:index.of /' },
+                { label: 'Dir Listing', dork: 'intitle:"Index of" /' },
+                { label: 'Open Dir', dork: 'intitle:index.of "parent directory"' },
+                { label: 'Apache', dork: 'intitle:index.of "Apache"' },
+                { label: 'nginx', dork: 'intitle:index.of "nginx"' },
+                { label: 'IIS', dork: 'intitle:index.of "IIS"' },
+            ],
+            login: [
+                { label: 'Admin Login', dork: 'intitle:admin login' },
+                { label: 'Admin Panel', dork: 'intitle:"admin panel"' },
+                { label: 'Login Page', dork: 'intitle:login' },
+                { label: 'Sign In', dork: 'intitle:"sign in"' },
+                { label: 'Admin Console', dork: 'inurl:admin' },
+                { label: 'Dashboard', dork: 'inurl:dashboard' },
+                { label: 'Control Panel', dork: 'inurl:controlpanel' },
+                { label: 'User Login', dork: 'inurl:login' },
+                { label: 'Admin CP', dork: 'inurl:admincp' },
+                { label: 'Admin Area', dork: 'inurl:adminarea' },
+            ],
+            config: [
+                { label: '.env', dork: 'ext:env' },
+                { label: '.git', dork: 'ext:git' },
+                { label: '.htaccess', dork: 'ext:htaccess' },
+                { label: 'config.php', dork: 'ext:php intitle:config' },
+                { label: 'config.json', dork: 'ext:json config' },
+                { label: 'settings', dork: 'intitle:settings' },
+                { label: 'wp-config', dork: 'wp-config.php' },
+                { label: 'web.config', dork: 'ext:config' },
+                { label: 'application.yml', dork: 'ext:yml' },
+                { label: 'dockerfile', dork: 'ext:dockerfile' },
+            ],
+            db: [
+                { label: 'SQL Dump', dork: 'ext:sql' },
+                { label: 'MySQL', dork: 'ext:sql mysql' },
+                { label: 'PostgreSQL', dork: 'ext:sql postgres' },
+                { label: 'MongoDB', dork: 'ext:json mongodb' },
+                { label: 'Database', dork: 'intitle:database' },
+                { label: 'DB Backup', dork: 'ext:bak' },
+                { label: 'Data Export', dork: 'ext:csv data' },
+                { label: 'SQLite', dork: 'ext:sqlite' },
+            ],
+            cam: [
+                { label: 'Webcam', dork: 'intitle:webcam' },
+                { label: 'Live Cam', dork: 'intitle:"live view"' },
+                { label: 'IP Camera', dork: 'inurl:view/index.shtml' },
+                { label: 'Security Cam', dork: 'intitle:"security camera"' },
+                { label: 'Axis Camera', dork: 'intitle:"Axis Network Camera"' },
+                { label: 'Hikvision', dork: 'intitle:"Hikvision"' },
+                { label: 'D-Link Cam', dork: 'intitle:"D-Link"' },
+                { label: 'PTZ Camera', dork: 'inurl:ptz' },
+            ],
+            social: [
+                { label: 'Email Leak', dork: '"@gmail.com" filetype:txt' },
+                { label: 'Phone Leak', dork: 'ext:txt phone' },
+                { label: 'User Data', dork: '"password" filetype:txt' },
+                { label: 'Credentials', dork: 'ext:log "password"' },
+                { label: 'Profiles', dork: 'intitle:"profile" "user"' },
+                { label: 'People Search', dork: 'intitle:"people search"' },
+                { label: 'Address Book', dork: 'ext:vcf' },
+                { label: 'Contact List', dork: 'ext:csv contact' },
+            ],
+            gov: [
+                { label: 'Gov Docs', dork: 'site:gov filetype:pdf' },
+                { label: 'Official', dork: 'site:gov "official"' },
+                { label: 'Public Records', dork: 'site:gov "public records"' },
+                { label: 'Court Docs', dork: 'site:gov filetype:pdf court' },
+                { label: 'Laws', dork: 'site:gov "law"' },
+                { label: 'Regulations', dork: 'site:gov "regulation"' },
+                { label: 'FOIA', dork: 'site:gov "FOIA"' },
+                { label: 'Budget', dork: 'site:gov budget filetype:pdf' },
+            ]
+        };
+
+        function renderDorks(cat) {
+            const grid = document.getElementById('dork-grid');
+            if (!grid) return;
+            let all = [];
+            if (cat === 'all') {
+                Object.values(dorkCategories).forEach(arr => all = all.concat(arr));
+            } else {
+                all = dorkCategories[cat] || [];
+            }
+            if (all.length === 0) { grid.innerHTML = '<span style="color:var(--muted)">No dorks in this category</span>'; return; }
+            grid.innerHTML = all.map(d => `
+            <div class="dork-tag" onclick="copyDork('${d.dork}')">
+              ${d.dork}
+              <span class="dork-cat">${d.label}</span>
+            </div>
+          `).join('');
+        }
+
+        function buildDork() {
+            const target = document.getElementById('dork-target').value.trim();
+            const cat = document.getElementById('dork-category').value;
+            if (!target) { showToast('⚠️ Enter a target'); return; }
+            // Build a combined dork
+            let parts = [target];
+            if (cat === 'all') {
+                // use a generic dork
+                parts.push('filetype:pdf OR filetype:doc OR filetype:xls');
+            } else {
+                const dorks = dorkCategories[cat] || [];
+                if (dorks.length > 0) {
+                    parts.push(dorks[0].dork);
+                }
+            }
+            const full = parts.join(' ');
+            copyDork(full);
+            showToast(`🔍 Dork copied: ${full}`);
+        }
+
+        function copyDork(dork) {
+            const target = document.getElementById('dork-target').value.trim();
+            let final = dork;
+            if (target && !dork.includes('target.com') && !dork.includes('site:')) {
+                // If user has a target and dork doesn't have site, prepend site:
+                if (!dork.includes('site:')) {
+                    final = `site:${target} ${dork}`;
+                } else {
+                    final = dork.replace(/target\.com/g, target);
+                }
+            } else if (target && dork.includes('target.com')) {
+                final = dork.replace(/target\.com/g, target);
+            }
+            // Replace {target} placeholder
+            final = final.replace(/\{target\}/g, target);
+            navigator.clipboard.writeText(final).then(() => {
+                showToast(`📋 Copied dork: ${final}`);
+            }).catch(() => {
+                // fallback
+                const ta = document.createElement('textarea');
+                ta.value = final;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast(`📋 Copied dork: ${final}`);
+            });
+        }
+
+        // ─── HIDDEN DATA: DEEP SEARCH ──────────────────────────
+        function runDeepSearch() {
+            const q = document.getElementById('deep-query').value.trim();
+            if (!q) { showToast('⚠️ Enter a domain or keyword'); return; }
+            const results = document.getElementById('deep-results');
+            results.style.display = 'block';
+            results.innerHTML = '<div class="spinner"></div> Searching across sources...';
+
+            const sources = [
+                { name: 'Wayback Machine', url: 'https://web.archive.org/web/*/' + q },
+                { name: 'Shodan', url: 'https://www.shodan.io/search?query=' + encodeURIComponent(q) },
+                { name: 'Censys', url: 'https://search.censys.io/search?q=' + encodeURIComponent(q) },
+                { name: 'VirusTotal', url: 'https://www.virustotal.com/gui/search/' + encodeURIComponent(q) },
+                { name: 'DNS Dumpster', url: 'https://dnsdumpster.com/domain/' + q },
+                { name: 'SecurityTrails', url: 'https://securitytrails.com/domain/' + q + '/dns' },
+                { name: 'crt.sh', url: 'https://crt.sh/?q=' + encodeURIComponent(q) },
+                { name: 'GitHub', url: 'https://github.com/search?q=' + encodeURIComponent(q) },
+            ];
+
+            let html = '<div style="font-weight:600;margin-bottom:8px">🔎 Deep Search Results for: <span class="highlight">' + q +
+                '</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
+            sources.forEach(s => {
+                html += `<div style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:6px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:13px;color:var(--text)">${s.name}</span>
+              <a href="${s.url}" target="_blank" class="tool-link" style="padding:2px 12px;font-size:11px">Open →</a>
+            </div>`;
+            });
+            html += '</div><div style="margin-top:8px;font-size:12px;color:var(--muted)">Click any source to open in new tab.</div>';
+            results.innerHTML = html;
+            showToast(`🔎 Deep search completed for "${q}"`);
+        }
+
+        function deepSource(type) {
+            const q = document.getElementById('deep-query').value.trim();
+            if (!q) { showToast('⚠️ Enter a domain or keyword first'); return; }
+            const urls = {
+                wayback: 'https://web.archive.org/web/*/' + q,
+                shodan: 'https://www.shodan.io/search?query=' + encodeURIComponent(q),
+                censys: 'https://search.censys.io/search?q=' + encodeURIComponent(q),
+                virustotal: 'https://www.virustotal.com/gui/search/' + encodeURIComponent(q),
+                dns: 'https://dnsdumpster.com/domain/' + q,
+                securitytrails: 'https://securitytrails.com/domain/' + q + '/dns',
+                crt: 'https://crt.sh/?q=' + encodeURIComponent(q),
+                github: 'https://github.com/search?q=' + encodeURIComponent(q),
+            };
+            const url = urls[type];
+            if (url) window.open(url, '_blank');
+            else showToast('Unknown source');
+        }
+
+        // ─── GLOBAL SEARCH ──────────────────────────────────────
+        const allTools = [];
+        document.querySelectorAll('.card a[href^="http"], .tool-link[href^="http"]').forEach(a => {
+            if (a.href && !a.href.endsWith('#') && a.textContent.trim()) {
+                let cat = 'General';
+                const card = a.closest('.card');
+                if (card) { const h = card.querySelector('.card-title'); if (h) cat = h.textContent; }
+                const sec = a.closest('.section');
+                let secName = '';
+                if (sec && sections[sec.id]) secName = sections[sec.id];
+                allTools.push({ name: a.textContent.trim(), href: a.href, cat: secName + (cat ? (' › ' + cat) : '') });
+            }
+        });
+
+        function globalSearch(q) {
+            if (!q || q.length < 2) { clearSearch(); return; }
+            const ql = q.toLowerCase();
+            const matches = allTools.filter(t => t.name.toLowerCase().includes(ql) || t.cat.toLowerCase().includes(ql));
+            const sr = document.getElementById('search-results');
+            const list = document.getElementById('sr-list');
+            _searchResults = matches.map(t => t.href);
+            document.getElementById('sr-heading').textContent = matches.length + ' results for "' + q + '"';
+            list.innerHTML = matches.slice(0, 80).map(t =>
+                `<div class="sr-item">
+              <div><div class="sr-name">${t.name}</div><div class="sr-cat">${t.cat}</div></div>
+              <a class="tool-link" href="${t.href}" target="_blank">Open →</a>
+            </div>`
+            ).join('');
+            sr.classList.add('active');
+        }
+
+        function clearSearch() {
+            document.getElementById('global-search').value = '';
+            document.getElementById('search-results').classList.remove('active');
+            _searchResults = [];
+        }
+
+        // ─── KEYBOARD SHORTCUTS ─────────────────────────────────
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key === 'F') { e.preventDefault();
+                document.getElementById('global-search').focus(); }
+            if (e.ctrlKey && e.shiftKey && e.key === 'N') { e.preventDefault();
+                navTo('name'); }
+            if (e.key === 'Escape') clearSearch();
+        });
+
+        // ─── INIT ──────────────────────────────────────────────
+        const totalTools = allTools.length;
+        document.getElementById('total-tools-display').textContent = totalTools;
+        document.getElementById('total-tools-stat').textContent = totalTools;
+        document.getElementById('total-tools-badge').textContent = totalTools + ' tools';
+
+        document.querySelectorAll('.section').forEach(sec => {
+            const id = sec.id;
+            const countEl = document.getElementById('cnt-' + id);
+            if (countEl) {
+                const links = sec.querySelectorAll('a[href^="http"]');
+                countEl.textContent = links.length;
+                const displayEl = document.getElementById(id + '-count-display');
+                if (displayEl) displayEl.textContent = links.length;
+            }
+        });
+
+        // ─── DORK CATEGORY SWITCH ──────────────────────────────
+        document.getElementById('dork-category')?.addEventListener('change', function() {
+            renderDorks(this.value);
+        });
+
+        // ─── INIT DORKS ─────────────────────────────────────────
+        setTimeout(() => renderDorks('all'), 100);
+
+        // ─── WELCOME TOAST ──────────────────────────────────────
+        setTimeout(() => showToast('🚀 OSINT Advanced ready — ' + totalTools + ' tools, 32 categories incl. Hidden Data'), 500);
+    </script>
+</body>
+</html>
