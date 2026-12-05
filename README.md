@@ -6,8 +6,16 @@ A centralized, full-investigation web workstation engineered for red teamers, pe
 
 ---
 
-### 🖥️ Dashboard Preview
-![OSINT Atlas Preview](2.png)
+### 🖥️ Dashboard Previews
+
+**Main Dashboard**
+![OSINT Atlas Home](home.png)
+
+**Tool Directory**
+![OSINT Atlas Directory](directory.png)
+
+**Category View (Example: Academic / Research)**
+![OSINT Atlas Category](category.png)
 
 ---
 
